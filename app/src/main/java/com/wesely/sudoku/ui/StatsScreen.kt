@@ -1,0 +1,135 @@
+package com.wesely.sudoku.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Percent
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wesely.sudoku.SudokuApp
+import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.formatTime
+import com.wesely.sudoku.data.CategoryStats
+import com.wesely.sudoku.data.StatsCategory
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
+    val stats by app.store.stats.collectAsStateWithLifecycle()
+    val progress by app.store.progress.collectAsStateWithLifecycle()
+    val daily by app.store.daily.collectAsStateWithLifecycle()
+    var category by rememberSaveable { mutableStateOf(StatsCategory.OVERALL) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val s = stats[category.key] ?: CategoryStats()
+
+    Scaffold(
+        topBar = { SimpleTopBar("Statistics", onBack) },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                    OutlinedTextField(
+                        value = category.label,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Show") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        StatsCategory.entries.forEach { c ->
+                            DropdownMenuItem(
+                                text = { Text(c.label) },
+                                onClick = { category = c; expanded = false },
+                                contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+
+                val solvedCount = when (category) {
+                    StatsCategory.OVERALL -> progress.values.sumOf { it.size }
+                    StatsCategory.DAILY -> daily.size
+                    else -> progress[category.key]?.size ?: 0
+                }
+                val solvedLabel = when (category) {
+                    StatsCategory.OVERALL -> "Levels solved"
+                    StatsCategory.DAILY -> "Daily challenges solved"
+                    else -> "Levels solved"
+                }
+                val solvedValue = when (category) {
+                    StatsCategory.OVERALL -> "$solvedCount / ${Difficulty.entries.size * 1000}"
+                    StatsCategory.DAILY -> "$solvedCount"
+                    else -> "$solvedCount / 1000"
+                }
+                val streakUnit = if (category == StatsCategory.DAILY) "days" else "wins"
+
+                StatRow(Icons.Outlined.PlayCircle, "Games started", "${s.started}")
+                StatRow(Icons.Outlined.EmojiEvents, "Games won", "${s.won}")
+                StatRow(Icons.Outlined.Percent, "Win rate", "${s.winRate}%")
+                StatRow(Icons.Outlined.Flag, "Perfect wins", "${s.perfectWins}")
+                StatRow(Icons.Outlined.Timer, "Best time", s.bestTimeMs?.let(::formatTime) ?: "–")
+                StatRow(Icons.Outlined.Schedule, "Average time", s.averageTimeMs?.let(::formatTime) ?: "–")
+                StatRow(Icons.Outlined.LocalFireDepartment, "Current streak", "${s.currentStreak} $streakUnit")
+                StatRow(Icons.Outlined.WorkspacePremium, "Best streak", "${s.bestStreak} $streakUnit")
+                StatRow(Icons.Outlined.Lightbulb, "Hints used", "${s.hintsUsed}")
+                StatRow(
+                    if (category == StatsCategory.DAILY) Icons.Outlined.CheckCircle else Icons.Outlined.GridView,
+                    solvedLabel,
+                    solvedValue,
+                )
+                Text(
+                    "Perfect wins have no mistakes and no hints.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+            }
+        }
+    }
+}

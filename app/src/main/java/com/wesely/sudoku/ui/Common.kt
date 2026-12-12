@@ -1,0 +1,101 @@
+package com.wesely.sudoku.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.data.SavedGame
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SimpleTopBar(title: String, onBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(title) },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+    )
+}
+
+@Composable
+fun IconBadge(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.size(42.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint) }
+    }
+}
+
+@Composable
+fun StatRow(icon: ImageVector, label: String, value: String) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon)
+            Spacer(Modifier.width(14.dp))
+            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+/**
+ * Starting a different level while one is in progress throws the old game away,
+ * so ask first. Returns a function that starts a level (possibly after confirmation).
+ */
+@Composable
+fun rememberLevelStarter(saved: SavedGame?, start: (Difficulty, Int) -> Unit): (Difficulty, Int) -> Unit {
+    var pending by remember { mutableStateOf<Pair<Difficulty, Int>?>(null) }
+    pending?.let { (d, i) ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text("Start a new game?") },
+            text = {
+                Text(
+                    "Your game in progress (${saved?.difficultyEnum?.label} · Level ${(saved?.index ?: 0) + 1}) " +
+                        "will be lost and your win streak reset."
+                )
+            },
+            confirmButton = {
+                Button(onClick = { pending = null; start(d, i) }) { Text("Start new") }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } },
+        )
+    }
+    return { d, i ->
+        if (saved == null || (saved.difficulty == d.id && saved.index == i)) start(d, i) else pending = d to i
+    }
+}

@@ -1,0 +1,105 @@
+package com.wesely.sudoku.core
+
+/** Undo snapshot. */
+data class Snapshot(val values: List<Int>, val notes: List<Int>, val hinted: Set<Int>)
+
+/**
+ * Immutable state of one Sudoku game. Notes are 9-bit masks (bit d-1 = note d).
+ * All actions return a new state, which keeps the UI simple and the logic testable.
+ */
+data class GameState(
+    val puzzle: Puzzle,
+    val values: List<Int> = puzzle.givens.toList(),
+    val notes: List<Int> = List(81) { 0 },
+    val hinted: Set<Int> = emptySet(),
+    val selected: Int? = null,
+    val notesMode: Boolean = false,
+    val mistakes: Int = 0,
+    val hints: Int = 0,
+    val history: List<Snapshot> = emptyList(),
+    val countMistakes: Boolean = true,
+    val autoRemoveNotes: Boolean = true,
+) {
+    fun isGiven(i: Int) = puzzle.givens[i] != 0
+    fun isLocked(i: Int) = isGiven(i) || i in hinted
+    fun isWrong(i: Int) = values[i] != 0 && values[i] != puzzle.solution[i]
+    val isSolved: Boolean get() = (0 until 81).all { values[it] == puzzle.solution[it] }
+
+    /** How many of digit [d] still have to be placed correctly. */
+    fun remaining(d: Int): Int = 9 - (0 until 81).count { values[it] == d && !isWrong(it) }
+
+    fun hasNote(i: Int, d: Int) = notes[i] shr (d - 1) and 1 == 1
+
+    private fun snapshot() = Snapshot(values, notes, hinted)
+    private fun pushed() = (history + snapshot()).takeLast(MAX_HISTORY)
+
+    fun select(i: Int) = copy(selected = i)
+
+    fun toggleNotesMode() = copy(notesMode = !notesMode)
+
+    fun input(d: Int): GameState {
+        val i = selected ?: return this
+        if (isLocked(i) || d !in 1..9) return this
+        if (notesMode) {
+            if (values[i] != 0) return this
+            return copy(
+                notes = notes.toMutableList().also { it[i] = it[i] xor (1 shl (d - 1)) },
+                history = pushed(),
+            )
+        }
+        if (values[i] == d) return this
+        val wrong = d != puzzle.solution[i]
+        val newNotes = notes.toMutableList()
+        newNotes[i] = 0
+        if (autoRemoveNotes && !(wrong && countMistakes)) clearNotes(newNotes, i, d)
+        return copy(
+            values = values.toMutableList().also { it[i] = d },
+            notes = newNotes,
+            mistakes = mistakes + if (wrong && countMistakes) 1 else 0,
+            history = pushed(),
+        )
+    }
+
+    fun erase(): GameState {
+        val i = selected ?: return this
+        if (isLocked(i) || (values[i] == 0 && notes[i] == 0)) return this
+        return copy(
+            values = values.toMutableList().also { it[i] = 0 },
+            notes = notes.toMutableList().also { it[i] = 0 },
+            history = pushed(),
+        )
+    }
+
+    fun undo(): GameState {
+        val last = history.lastOrNull() ?: return this
+        return copy(values = last.values, notes = last.notes, hinted = last.hinted, history = history.dropLast(1))
+    }
+
+    /** Reveals the selected cell, or the first empty/wrong cell when the selection is already right. */
+    fun hint(): GameState {
+        val target = selected?.takeIf { !isLocked(it) && values[it] != puzzle.solution[it] }
+            ?: (0 until 81).firstOrNull { values[it] != puzzle.solution[it] }
+            ?: return this
+        val d = puzzle.solution[target]
+        val newNotes = notes.toMutableList()
+        newNotes[target] = 0
+        if (autoRemoveNotes) clearNotes(newNotes, target, d)
+        return copy(
+            values = values.toMutableList().also { it[target] = d },
+            notes = newNotes,
+            hinted = hinted + target,
+            hints = hints + 1,
+            selected = target,
+            history = pushed(),
+        )
+    }
+
+    private fun clearNotes(notes: MutableList<Int>, i: Int, d: Int) {
+        val mask = (1 shl (d - 1)).inv()
+        for (p in Grid.peers[i]) notes[p] = notes[p] and mask
+    }
+
+    companion object {
+        const val MAX_HISTORY = 200
+    }
+}

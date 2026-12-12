@@ -1,0 +1,340 @@
+package com.wesely.sudoku.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wesely.sudoku.core.formatTime
+import com.wesely.sudoku.data.GameKind
+import com.wesely.sudoku.data.Settings
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GameScreen(
+    vm: GameViewModel,
+    settings: Settings,
+    onBack: () -> Unit,
+    onNextLevel: (GameUi) -> Unit,
+) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> vm.onForeground(true)
+                Lifecycle.Event.ON_PAUSE -> vm.onForeground(false)
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            vm.onForeground(false)
+        }
+    }
+    val view = LocalView.current
+    DisposableEffect(settings.keepScreenOn) {
+        view.keepScreenOn = settings.keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+    LaunchedEffect(settings) { vm.refreshSettings() }
+
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                },
+                title = {
+                    val u = ui
+                    if (u != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                if (u.kind == GameKind.DAILY) "Daily Challenge" else "Level ${u.index + 1}",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                if (u.kind == GameKind.DAILY) {
+                                    "${u.date?.format(DateTimeFormatter.ofPattern("MMM d"))} · ${u.difficulty.label}"
+                                } else {
+                                    u.difficulty.label
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    val u = ui
+                    if (u != null && u.win == null) {
+                        IconButton(onClick = vm::togglePause) {
+                            Icon(if (u.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (u.paused) "Resume" else "Pause")
+                        }
+                    }
+                },
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        val u = ui
+        if (u == null) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            return@Scaffold
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight()) {
+                Spacer(Modifier.weight(0.5f))
+                InfoRow(u, settings)
+                Spacer(Modifier.height(8.dp))
+                Box {
+                    SudokuBoard(u.game, settings, vm::select, Modifier.alpha(if (u.paused) 0f else 1f))
+                    if (u.paused) PausedOverlay(Modifier.matchParentSize(), vm::togglePause)
+                }
+                Spacer(Modifier.heightIn(min = 16.dp).weight(1f))
+                ToolRow(u, vm)
+                Spacer(Modifier.height(12.dp))
+                NumberPad(u, vm::input)
+                Spacer(Modifier.height(16.dp).weight(0.3f))
+            }
+        }
+
+        val win = u.win
+        if (win != null) {
+            WinDialog(u, onHome = onBack, onNext = { onNextLevel(u) })
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(u: GameUi, settings: Settings) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InfoText("Mistakes", if (settings.showMistakes) "${u.game.mistakes}" else "–", Modifier.weight(1f), TextAlign.Start)
+        InfoText("Time", if (settings.showTimer) formatTime(u.elapsedMs) else "–", Modifier.weight(1f), TextAlign.Center)
+        InfoText("Hints", "${u.game.hints}", Modifier.weight(1f), TextAlign.End)
+    }
+}
+
+@Composable
+private fun InfoText(label: String, value: String, modifier: Modifier, align: TextAlign) {
+    Column(
+        modifier,
+        horizontalAlignment = when (align) {
+            TextAlign.Start -> Alignment.Start
+            TextAlign.End -> Alignment.End
+            else -> Alignment.CenterHorizontally
+        },
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PausedOverlay(modifier: Modifier, onResume: () -> Unit) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onResume),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Paused", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onResume) {
+                Icon(Icons.Filled.PlayArrow, null)
+                Spacer(Modifier.size(8.dp))
+                Text("Resume")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolRow(u: GameUi, vm: GameViewModel) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        ToolButton(Icons.AutoMirrored.Filled.Undo, "Undo", enabled = u.game.history.isNotEmpty(), onClick = vm::undo)
+        ToolButton(Icons.AutoMirrored.Outlined.Backspace, "Erase", onClick = vm::erase)
+        ToolButton(Icons.Filled.Edit, if (u.game.notesMode) "Notes on" else "Notes", active = u.game.notesMode, onClick = vm::toggleNotes)
+        ToolButton(Icons.Outlined.Lightbulb, "Hint", onClick = vm::hint)
+    }
+}
+
+@Composable
+private fun ToolButton(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean = true,
+    active: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .alpha(if (enabled) 1f else 0.4f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = if (active) scheme.primary else scheme.surface,
+            contentColor = if (active) scheme.onPrimary else scheme.onSurface,
+            shadowElevation = 1.dp,
+            modifier = Modifier.size(52.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) { Icon(icon, label) }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun NumberPad(u: GameUi, onDigit: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (d in 1..9) {
+            val remaining = u.game.remaining(d)
+            val done = remaining <= 0
+            Surface(
+                onClick = { onDigit(d) },
+                enabled = !done,
+                shape = RoundedCornerShape(12.dp),
+                color = scheme.surface,
+                shadowElevation = if (done) 0.dp else 1.dp,
+                modifier = Modifier.weight(1f).aspectRatio(0.72f).alpha(if (done) 0.25f else 1f),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        "$d",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (u.game.notesMode) scheme.onSurfaceVariant else scheme.primary,
+                    )
+                    Text(
+                        if (done) " " else "$remaining",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WinDialog(u: GameUi, onHome: () -> Unit, onNext: () -> Unit) {
+    val win = u.win ?: return
+    AlertDialog(
+        onDismissRequest = {},
+        icon = { Icon(Icons.Outlined.EmojiEvents, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(40.dp)) },
+        title = { Text(if (u.kind == GameKind.DAILY) "Daily challenge solved!" else "Solved!") },
+        text = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(formatTime(win.timeMs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                AnimatedVisibility(win.isNewBest, enter = fadeIn(), exit = fadeOut()) {
+                    Text("New best time!", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(12.dp))
+                if (!win.isNewBest && win.bestTimeMs != null) {
+                    Text("Best: ${formatTime(win.bestTimeMs)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    "Mistakes: ${win.mistakes}  ·  Hints: ${win.hints}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (win.mistakes == 0 && win.hints == 0) {
+                    Text("Perfect game!", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            if (u.kind == GameKind.LEVEL) {
+                Button(onClick = onNext) { Text("Next level") }
+            } else {
+                Button(onClick = onHome) { Text("Done") }
+            }
+        },
+        dismissButton = {
+            if (u.kind == GameKind.LEVEL) TextButton(onClick = onHome) { Text("Home") }
+        },
+    )
+}
