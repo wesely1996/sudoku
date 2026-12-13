@@ -12,7 +12,9 @@ val versionProps = Properties().apply {
 }
 // CI passes the workflow run number; local builds use 1.
 val buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
-val appVersionName = "${versionProps["VERSION_MAJOR"]}.${versionProps["VERSION_MINOR"]}.$buildNumber"
+// Release builds get their exact version from CI (APP_VERSION_NAME); other builds use the build number.
+val appVersionName = System.getenv("APP_VERSION_NAME")
+    ?: "${versionProps["VERSION_MAJOR"]}.${versionProps["VERSION_MINOR"]}.$buildNumber"
 
 // Release signing comes from CI secrets. Without them the release build falls back to the
 // committed debug keystore so the pipeline still produces an installable APK.

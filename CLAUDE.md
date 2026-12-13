@@ -42,6 +42,6 @@ You need an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), w
 ## CI/CD (`.github/workflows/android.yml`)
 
 - **Push to a feature branch:** unit tests plus a dev APK (`.dev` app id, `-dev` version) uploaded as an artifact kept for 7 days.
-- **Push to `main`** (i.e. a merged PR): unit tests plus a signed release APK published as GitHub Release `v<major>.<minor>.<run_number>`. Only the newest 3 releases and the newest 3 `sudoku-release-*` artifacts are kept.
-- **Versioning:** `version.properties` holds major/minor. The CI run number (`BUILD_NUMBER`) is the patch number and the `versionCode`.
+- **Push to `main`** (i.e. a merged PR): unit tests plus a signed release APK published as GitHub Release `v<major>.<minor>.<patch>`. Only the newest 3 releases and the newest 3 `sudoku-release-*` artifacts are kept.
+- **Versioning:** `version.properties` holds major/minor. Releases are `MAJOR.MINOR.PATCH`, where CI counts PATCH up from the latest release with the same major/minor (bump MINOR to release `X.Y.0`). The CI run number (`BUILD_NUMBER`) is the `versionCode`.
 - **Signing:** releases use the `SIGNING_*` repository secrets, or fall back to `keystore/debug.keystore`. Every release must be signed with the same key for in-app updates to install.

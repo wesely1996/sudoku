@@ -36,9 +36,9 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 | Trigger | Result | Kept |
 | --- | --- | --- |
 | Push to any feature branch | Unit tests + dev APK (`sudoku-x.y.N-dev.apk`, app id `com.wesely.sudoku.dev`, installs next to the release app) as a workflow artifact | 7 days |
-| Merge (push) to `main` | Unit tests + signed release APK, published as GitHub Release `vX.Y.N` and as a workflow artifact | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
+| Merge (push) to `main` | Unit tests + signed release APK, published as GitHub Release `vX.Y.Z` and as a workflow artifact | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
 
-`N` is the workflow run number. It also serves as `versionCode`, so every build is newer than the last one. Major and minor versions live in `version.properties`.
+Release versions are `MAJOR.MINOR.PATCH`. Major and minor live in `version.properties`, and the patch counts up automatically from the latest release with the same major.minor, so bumping the minor releases `X.Y.0`. The workflow run number is the `versionCode`, so every build is newer than the last one.
 
 The in-app updater reads the latest GitHub Release of this repository. Updates install over the existing app only if every release is signed with the **same key**.
 
