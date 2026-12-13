@@ -73,4 +73,5 @@ data class WinResult(
     val isNewBest: Boolean,
     val mistakes: Int,
     val hints: Int,
+    val stars: Int = 1,
 )

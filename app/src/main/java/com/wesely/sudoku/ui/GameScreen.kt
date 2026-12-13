@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -74,6 +75,7 @@ fun GameScreen(
     onNextLevel: (GameUi) -> Unit,
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val blockedUntil by vm.blockedUntil.collectAsStateWithLifecycle()
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -139,6 +141,25 @@ fun GameScreen(
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         val u = ui
+        val blocked = blockedUntil
+        if (blocked != null) {
+            Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(16.dp))
+                    Text("Already attempted", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "You can play this puzzle again on ${blocked.format(DateTimeFormatter.ofPattern("EEEE, MMM d"))}.",
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Button(onClick = onBack) { Text("Back") }
+                }
+            }
+            return@Scaffold
+        }
         if (u == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -309,6 +330,19 @@ private fun WinDialog(u: GameUi, onHome: () -> Unit, onNext: () -> Unit) {
         title = { Text(if (u.kind == GameKind.DAILY) "Daily challenge solved!" else "Solved!") },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                StarRow(win.stars, size = 36.dp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    when (win.stars) {
+                        4 -> "No hints, no mistakes, under 5 minutes"
+                        3 -> "No hints, no mistakes · under 5:00 earns the 4th star"
+                        2 -> "No hints · no mistakes earns the 3rd star"
+                        else -> "Solve without hints for more stars"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
                 Text(formatTime(win.timeMs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                 AnimatedVisibility(win.isNewBest, enter = fadeIn(), exit = fadeOut()) {
                     Text("New best time!", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)

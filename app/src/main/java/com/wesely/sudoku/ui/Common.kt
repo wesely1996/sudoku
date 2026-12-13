@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.data.SavedGame
@@ -72,6 +75,29 @@ fun StatRow(icon: ImageVector, label: String, value: String) {
     }
 }
 
+val StarGold = Color(0xFFF2B01E)
+
+/** Shows [stars] filled stars out of [max]. */
+@Composable
+fun StarRow(
+    stars: Int,
+    size: Dp = 16.dp,
+    max: Int = com.wesely.sudoku.core.Stars.MAX,
+    tint: Color = StarGold,
+    emptyTint: Color = tint.copy(alpha = 0.35f),
+) {
+    Row {
+        for (i in 1..max) {
+            Icon(
+                if (i <= stars) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                contentDescription = null,
+                tint = if (i <= stars) tint else emptyTint,
+                modifier = Modifier.size(size),
+            )
+        }
+    }
+}
+
 /**
  * Starting a different level while one is in progress throws the old game away,
  * so ask first. Returns a function that starts a level (possibly after confirmation).
@@ -86,7 +112,7 @@ fun rememberLevelStarter(saved: SavedGame?, start: (Difficulty, Int) -> Unit): (
             text = {
                 Text(
                     "Your game in progress (${saved?.difficultyEnum?.label} · Level ${(saved?.index ?: 0) + 1}) " +
-                        "will be lost and your win streak reset."
+                        "will be lost, your win streak reset, and that level stays locked for a week."
                 )
             },
             confirmButton = {

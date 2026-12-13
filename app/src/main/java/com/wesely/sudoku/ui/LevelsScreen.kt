@@ -1,6 +1,21 @@
 package com.wesely.sudoku.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import com.wesely.sudoku.core.Attempts
+import com.wesely.sudoku.core.Stars
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,13 +49,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.core.Difficulty
-import com.wesely.sudoku.core.formatTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, Int) -> Unit) {
     val progress by app.store.progress.collectAsStateWithLifecycle()
     val saved by app.store.savedLevel.collectAsStateWithLifecycle()
+    val stars by app.store.stars.collectAsStateWithLifecycle()
+    val attempts by app.store.attempts.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val today = remember { LocalDate.now() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val difficulty = Difficulty.entries[tab]
     val startLevel = rememberLevelStarter(saved, onPlayLevel)
@@ -57,11 +75,29 @@ fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, I
             }
             val solved = progress[difficulty.id].orEmpty()
             val count = app.puzzles.count(difficulty)
+            val levelStars = stars[difficulty.id].orEmpty()
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${solved.size} / $count solved",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                StarRow(1, size = 14.dp, max = 1)
+                Text(
+                    " ${levelStars.values.sum()} / ${count * Stars.MAX}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
-                "${solved.size} / $count solved",
-                style = MaterialTheme.typography.labelLarge,
+                "Each level can be attempted once a week.",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+                modifier = Modifier.padding(start = 16.dp, top = 2.dp),
             )
             key(difficulty) {
                 val state = rememberLazyGridState()
@@ -77,9 +113,26 @@ fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, I
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items((0 until count).toList(), key = { it }) { i ->
-                        val best = solved[i]
                         val inProgress = saved?.difficulty == difficulty.id && saved?.index == i
-                        LevelCell(i, best, inProgress) { startLevel(difficulty, i) }
+                        val lockedUntil = if (inProgress) {
+                            null
+                        } else {
+                            Attempts.availableFrom(attempts[difficulty.id]?.get(i)?.let(LocalDate::parse), today)
+                        }
+                        LevelCell(
+                            index = i,
+                            solved = i in solved,
+                            stars = levelStars[i.toString()] ?: 0,
+                            inProgress = inProgress,
+                            lockedDays = lockedUntil?.let { ChronoUnit.DAYS.between(today, it) },
+                        ) {
+                            if (lockedUntil != null) {
+                                val day = lockedUntil.format(DateTimeFormatter.ofPattern("EEEE"))
+                                Toast.makeText(context, "Already attempted this week. Available again on $day.", Toast.LENGTH_SHORT).show()
+                            } else {
+                                startLevel(difficulty, i)
+                            }
+                        }
                     }
                 }
             }
@@ -88,22 +141,35 @@ fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, I
 }
 
 @Composable
-private fun LevelCell(index: Int, bestMs: Long?, inProgress: Boolean, onClick: () -> Unit) {
+private fun LevelCell(
+    index: Int,
+    solved: Boolean,
+    stars: Int,
+    inProgress: Boolean,
+    lockedDays: Long?,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    val solved = bestMs != null
+    val locked = lockedDays != null
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
         color = if (solved) scheme.primary else scheme.surface,
         contentColor = if (solved) scheme.onPrimary else scheme.onSurface,
         border = if (inProgress) BorderStroke(2.dp, scheme.secondary) else null,
-        shadowElevation = if (solved) 0.dp else 1.dp,
-        modifier = Modifier.aspectRatio(1f),
+        shadowElevation = if (solved || locked) 0.dp else 1.dp,
+        modifier = Modifier.aspectRatio(1f).alpha(if (locked) 0.55f else 1f),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("${index + 1}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (bestMs != null) Text(formatTime(bestMs), style = MaterialTheme.typography.labelSmall)
+                if (solved) StarRow(stars, size = 11.dp)
+                if (locked) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(11.dp))
+                        Text(" ${lockedDays}d", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
         }
     }

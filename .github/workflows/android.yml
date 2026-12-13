@@ -79,6 +79,24 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      # Release version = MAJOR.MINOR from version.properties + a patch number that counts up
+      # from the latest release with the same MAJOR.MINOR (bumping MINOR starts again at .0).
+      - name: Version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          MAJOR=$(grep VERSION_MAJOR version.properties | cut -d= -f2)
+          MINOR=$(grep VERSION_MINOR version.properties | cut -d= -f2)
+          LAST=$(gh api "repos/$REPO/releases?per_page=100" --jq '.[].tag_name' \
+            | { grep -E "^v${MAJOR}\.${MINOR}\.[0-9]+$" || true; } \
+            | sed "s/^v${MAJOR}\.${MINOR}\.//" | sort -n | tail -1)
+          VERSION="${MAJOR}.${MINOR}.$(( ${LAST:--1} + 1 ))"
+          echo "Releasing $VERSION"
+          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
+
       - name: Prepare signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -97,13 +115,10 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
 
-      - name: Version
-        id: version
+      - name: Collect APK
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
         run: |
-          MAJOR=$(grep VERSION_MAJOR version.properties | cut -d= -f2)
-          MINOR=$(grep VERSION_MINOR version.properties | cut -d= -f2)
-          VERSION="${MAJOR}.${MINOR}.${BUILD_NUMBER}"
-          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/release/app-release.apk "sudoku-$VERSION.apk"
           rm -f "$RUNNER_TEMP/release.jks"
 

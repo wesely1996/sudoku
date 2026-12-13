@@ -6,6 +6,9 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 
 - **4 difficulties × 1000 levels** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution and is graded by the solving techniques it needs. Within a difficulty, levels get gradually harder.
 - **Daily challenge**: one new puzzle each day, the same for every player, generated offline from the date. Difficulty depends on the weekday (Mon easy … Sat expert). Tracks a day streak.
+- **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ under 5 minutes. Mistakes always count, even when "Show mistakes" is off.
+- **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
+- **Daily runs count toward their difficulty too**: a daily win shows up in the statistics and star totals of its difficulty as well as in Overall and Daily.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
 - **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
 - **Statistics**: Overall by default. A dropdown switches to a single difficulty or to the Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
@@ -33,9 +36,9 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 | Trigger | Result | Kept |
 | --- | --- | --- |
 | Push to any feature branch | Unit tests + dev APK (`sudoku-x.y.N-dev.apk`, app id `com.wesely.sudoku.dev`, installs next to the release app) as a workflow artifact | 7 days |
-| Merge (push) to `main` | Unit tests + signed release APK, published as GitHub Release `vX.Y.N` and as a workflow artifact | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
+| Merge (push) to `main` | Unit tests + signed release APK, published as GitHub Release `vX.Y.Z` and as a workflow artifact | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
 
-`N` is the workflow run number. It also serves as `versionCode`, so every build is newer than the last one. Major and minor versions live in `version.properties`.
+Release versions are `MAJOR.MINOR.PATCH`. Major and minor live in `version.properties`, and the patch counts up automatically from the latest release with the same major.minor, so bumping the minor releases `X.Y.0`. The workflow run number is the `versionCode`, so every build is newer than the last one.
 
 The in-app updater reads the latest GitHub Release of this repository. Updates install over the existing app only if every release is signed with the **same key**.
 

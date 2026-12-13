@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,6 +46,8 @@ import com.wesely.sudoku.R
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Stars
+import com.wesely.sudoku.data.AppStore
 import com.wesely.sudoku.core.formatTime
 import com.wesely.sudoku.data.StatsCategory
 import java.time.LocalDate
@@ -65,6 +68,8 @@ fun HomeScreen(
     val daily by store.daily.collectAsStateWithLifecycle()
     val savedDaily by store.savedDaily.collectAsStateWithLifecycle()
     val stats by store.stats.collectAsStateWithLifecycle()
+    val stars by store.stars.collectAsStateWithLifecycle()
+    val attempts by store.attempts.collectAsStateWithLifecycle()
     val startLevel = rememberLevelStarter(saved, onPlayLevel)
 
     Column(
@@ -137,6 +142,7 @@ fun HomeScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.CheckCircle, "Completed")
                             Text(formatTime(todayTime), style = MaterialTheme.typography.labelLarge)
+                            StarRow(stars[AppStore.DAILY_KEY]?.get(today.toString()) ?: 0, size = 14.dp)
                         }
                     } else {
                         Text(if (dailyInProgress) "Continue" else "Play", style = MaterialTheme.typography.labelLarge)
@@ -151,9 +157,11 @@ fun HomeScreen(
             for (d in Difficulty.entries) {
                 val solved = progress[d.id]?.size ?: 0
                 val total = 1000
-                val next = store.nextUnsolved(d, app.puzzles.count(d))
+                val next = remember(d, saved, attempts, progress) { store.nextLevel(d, app.puzzles.count(d)) }
+                val earned = stars[d.id]?.values?.sum() ?: 0
                 Surface(
-                    onClick = { startLevel(d, next) },
+                    onClick = { if (next != null) startLevel(d, next) },
+                    enabled = next != null,
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 1.dp,
@@ -163,7 +171,7 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(d.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             Text(
-                                "Level ${next + 1}",
+                                if (next != null) "Level ${next + 1}" else "All attempted this week",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -177,11 +185,20 @@ fun HomeScreen(
                             drawStopIndicator = {},
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            "$solved / $total solved",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "$solved / $total solved",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            StarRow(1, size = 12.dp, max = 1)
+                            Text(
+                                " $earned / ${total * Stars.MAX}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
