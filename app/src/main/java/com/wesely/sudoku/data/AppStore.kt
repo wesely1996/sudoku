@@ -1,7 +1,9 @@
 package com.wesely.sudoku.data
 
 import android.content.Context
+import com.wesely.sudoku.core.Attempts
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Stars
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +22,8 @@ class AppStore(context: Context) {
     private val statsSer = MapSerializer(String.serializer(), CategoryStats.serializer())
     private val progressSer = MapSerializer(String.serializer(), MapSerializer(Int.serializer(), Long.serializer()))
     private val dailySer = MapSerializer(String.serializer(), Long.serializer())
+    private val starsSer = MapSerializer(String.serializer(), MapSerializer(String.serializer(), Int.serializer()))
+    private val attemptsSer = MapSerializer(String.serializer(), MapSerializer(Int.serializer(), String.serializer()))
 
     private fun <T> read(key: String, ser: KSerializer<T>, default: T): T =
         prefs.getString(key, null)?.let { runCatching { json.decodeFromString(ser, it) }.getOrNull() } ?: default
@@ -44,6 +48,17 @@ class AppStore(context: Context) {
     private val _daily = MutableStateFlow(read("daily", dailySer, emptyMap()))
     val daily: StateFlow<Map<String, Long>> = _daily.asStateFlow()
 
+    /**
+     * Best star rating per solved puzzle: difficulty id -> (level index -> stars), and
+     * under the "daily" key: ISO date -> stars.
+     */
+    private val _stars = MutableStateFlow(read("stars", starsSer, emptyMap()))
+    val stars: StateFlow<Map<String, Map<String, Int>>> = _stars.asStateFlow()
+
+    /** difficulty id -> (level index -> ISO date of the last time it was started). */
+    private val _attempts = MutableStateFlow(read("attempts", attemptsSer, emptyMap()))
+    val attempts: StateFlow<Map<String, Map<Int, String>>> = _attempts.asStateFlow()
+
     private val _savedLevel = MutableStateFlow(read("saved_level", SavedGame.serializer().nullable, null))
     val savedLevel: StateFlow<SavedGame?> = _savedLevel.asStateFlow()
 
@@ -57,30 +72,58 @@ class AppStore(context: Context) {
 
     fun statsFor(c: StatsCategory): CategoryStats = _stats.value[c.key] ?: CategoryStats()
 
-    private fun updateStats(categories: List<StatsCategory>, transform: (CategoryStats) -> CategoryStats) {
+    private fun updateStats(categories: List<StatsCategory>, transform: (StatsCategory, CategoryStats) -> CategoryStats) {
         val map = _stats.value.toMutableMap()
-        for (c in categories) map[c.key] = transform(map[c.key] ?: CategoryStats())
+        for (c in categories) map[c.key] = transform(c, map[c.key] ?: CategoryStats())
         _stats.value = map
         write("stats", statsSer, map)
     }
 
-    private fun categories(kind: GameKind, d: Difficulty) = listOf(
-        StatsCategory.OVERALL,
-        if (kind == GameKind.DAILY) StatsCategory.DAILY else StatsCategory.of(d),
-    )
+    /** Daily challenges count for the Daily bucket and for their difficulty as well. */
+    private fun categories(kind: GameKind, d: Difficulty) =
+        if (kind == GameKind.DAILY) {
+            listOf(StatsCategory.OVERALL, StatsCategory.DAILY, StatsCategory.of(d))
+        } else {
+            listOf(StatsCategory.OVERALL, StatsCategory.of(d))
+        }
+
+    /** Remembers that a level was started today; it is locked for a week from now on. */
+    fun recordAttempt(d: Difficulty, index: Int, date: LocalDate = LocalDate.now()) {
+        val map = _attempts.value + (d.id to (_attempts.value[d.id].orEmpty() + (index to date.toString())))
+        _attempts.value = map
+        write("attempts", attemptsSer, map)
+    }
+
+    /**
+     * The first day a level can be started again, or null when it can be played now.
+     * The game in progress can always be continued.
+     */
+    fun availableFrom(d: Difficulty, index: Int, today: LocalDate = LocalDate.now()): LocalDate? {
+        val saved = _savedLevel.value
+        if (saved != null && saved.difficulty == d.id && saved.index == index) return null
+        val last = _attempts.value[d.id]?.get(index)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        return Attempts.availableFrom(last, today)
+    }
 
     fun recordStart(kind: GameKind, d: Difficulty) =
-        updateStats(categories(kind, d)) { it.copy(started = it.started + 1) }
+        updateStats(categories(kind, d)) { _, s -> s.copy(started = s.started + 1) }
 
     /** A level game was thrown away for another one: breaks the win streak. */
     fun recordAbandon(game: SavedGame) =
-        updateStats(categories(game.kind, game.difficultyEnum)) { it.copy(currentStreak = 0) }
+        updateStats(categories(game.kind, game.difficultyEnum)) { _, s -> s.copy(currentStreak = 0) }
 
     fun recordWin(
         kind: GameKind, d: Difficulty, index: Int, date: LocalDate?,
         timeMs: Long, mistakes: Int, hints: Int,
     ): WinResult {
         val perfect = mistakes == 0 && hints == 0
+        val stars = Stars.forResult(timeMs, hints, mistakes)
+        val starKey = if (kind == GameKind.DAILY) DAILY_KEY else d.id
+        val starItem = if (kind == GameKind.DAILY) (date ?: LocalDate.now()).toString() else index.toString()
+        val bucket = _stars.value[starKey].orEmpty()
+        val starMap = _stars.value + (starKey to (bucket + (starItem to maxOf(stars, bucket[starItem] ?: 0))))
+        _stars.value = starMap
+        write("stars", starsSer, starMap)
         val today = (date ?: LocalDate.now()).toString()
         val previousBest: Long?
         if (kind == GameKind.DAILY) {
@@ -96,8 +139,8 @@ class AppStore(context: Context) {
             _progress.value = map
             write("progress", progressSer, map)
         }
-        updateStats(categories(kind, d)) { s ->
-            val streak = if (kind == GameKind.DAILY) {
+        updateStats(categories(kind, d)) { category, s ->
+            val streak = if (category == StatsCategory.DAILY) {
                 // The daily streak counts consecutive days.
                 val last = s.lastWinDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                 if (last != null && last.plusDays(1) == (date ?: LocalDate.now())) s.currentStreak + 1 else 1
@@ -122,8 +165,12 @@ class AppStore(context: Context) {
             isNewBest = previousBest == null || timeMs < previousBest,
             mistakes = mistakes,
             hints = hints,
+            stars = stars,
         )
     }
+
+    /** Best stars of a level, 0 when unsolved. */
+    fun levelStars(d: Difficulty, index: Int): Int = _stars.value[d.id]?.get(index.toString()) ?: 0
 
     fun saveGame(game: SavedGame) {
         if (game.kind == GameKind.DAILY) {
@@ -145,13 +192,24 @@ class AppStore(context: Context) {
         }
     }
 
-    fun nextUnsolved(d: Difficulty, count: Int): Int {
+    /**
+     * The level offered by "New game": the game in progress in this difficulty, else the first
+     * unsolved level that is not locked this week, else any level that is not locked.
+     * Null when every level was attempted within the last week.
+     */
+    fun nextLevel(d: Difficulty, count: Int, today: LocalDate = LocalDate.now()): Int? {
+        _savedLevel.value?.takeIf { it.difficulty == d.id }?.let { return it.index }
         val solved = _progress.value[d.id].orEmpty()
-        return (0 until count).firstOrNull { it !in solved } ?: 0
+        val open = (0 until count).filter { availableFrom(d, it, today) == null }
+        return open.firstOrNull { it !in solved } ?: open.firstOrNull()
     }
 
     fun resetStatistics() {
         _stats.value = emptyMap()
         write("stats", statsSer, null)
+    }
+
+    companion object {
+        const val DAILY_KEY = "daily"
     }
 }

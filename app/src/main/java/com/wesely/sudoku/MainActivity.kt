@@ -98,8 +98,8 @@ private fun AppNavigation(app: SudokuApp) {
                 settings = settings,
                 onBack = { nav.popBackStack() },
                 onNextLevel = { ui ->
-                    val next = app.store.nextUnsolved(ui.difficulty, app.puzzles.count(ui.difficulty))
-                    nav.playLevel(ui.difficulty, next, replaceCurrent = true)
+                    val next = app.store.nextLevel(ui.difficulty, app.puzzles.count(ui.difficulty))
+                    if (next != null) nav.playLevel(ui.difficulty, next, replaceCurrent = true) else nav.popBackStack()
                 },
             )
         }

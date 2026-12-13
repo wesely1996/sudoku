@@ -42,6 +42,10 @@ class GameViewModel(
     private val _ui = MutableStateFlow<GameUi?>(null)
     val ui: StateFlow<GameUi?> = _ui.asStateFlow()
 
+    /** Set when this puzzle cannot be started today: the first day it becomes available again. */
+    private val _blockedUntil = MutableStateFlow<LocalDate?>(null)
+    val blockedUntil: StateFlow<LocalDate?> = _blockedUntil.asStateFlow()
+
     private var accumulatedMs = 0L
     private var runningSince: Long? = null
     private var userPaused = false
@@ -58,7 +62,7 @@ class GameViewModel(
             val settings = store.settings.value
             var game = GameState(
                 puzzle,
-                countMistakes = settings.showMistakes,
+                revealMistakes = settings.showMistakes,
                 autoRemoveNotes = settings.autoRemoveNotes,
             )
             val saved = if (kind == GameKind.DAILY) store.savedDaily.value else store.savedLevel.value
@@ -74,7 +78,20 @@ class GameViewModel(
                 )
                 accumulatedMs = saved.elapsedMs
             } else {
-                if (kind == GameKind.LEVEL && saved != null) store.recordAbandon(saved)
+                // Each level can be attempted once a week; the daily challenge once a day.
+                val blocked = if (date != null) {
+                    if (store.daily.value.containsKey(date.toString())) date.plusDays(1) else null
+                } else {
+                    store.availableFrom(d, index)
+                }
+                if (blocked != null) {
+                    _blockedUntil.value = blocked
+                    return@launch
+                }
+                if (kind == GameKind.LEVEL) {
+                    if (saved != null) store.recordAbandon(saved)
+                    store.recordAttempt(d, index)
+                }
                 store.recordStart(kind, d)
             }
             _ui.value = GameUi(kind, d, index, date, game, accumulatedMs)
@@ -119,7 +136,7 @@ class GameViewModel(
 
     fun refreshSettings() {
         val s = store.settings.value
-        _ui.update { it?.copy(game = it.game.copy(countMistakes = s.showMistakes, autoRemoveNotes = s.autoRemoveNotes)) }
+        _ui.update { it?.copy(game = it.game.copy(revealMistakes = s.showMistakes, autoRemoveNotes = s.autoRemoveNotes)) }
     }
 
     private fun act(transform: (GameState) -> GameState) {

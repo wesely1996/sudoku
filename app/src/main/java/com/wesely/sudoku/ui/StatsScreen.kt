@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Percent
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.DropdownMenuItem
@@ -42,7 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wesely.sudoku.SudokuApp
+import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.data.AppStore
+import java.time.LocalDate
 import com.wesely.sudoku.core.formatTime
 import com.wesely.sudoku.data.CategoryStats
 import com.wesely.sudoku.data.StatsCategory
@@ -53,6 +57,7 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
     val stats by app.store.stats.collectAsStateWithLifecycle()
     val progress by app.store.progress.collectAsStateWithLifecycle()
     val daily by app.store.daily.collectAsStateWithLifecycle()
+    val stars by app.store.stars.collectAsStateWithLifecycle()
     var category by rememberSaveable { mutableStateOf(StatsCategory.OVERALL) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val s = stats[category.key] ?: CategoryStats()
@@ -111,6 +116,16 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
 
                 StatRow(Icons.Outlined.PlayCircle, "Games started", "${s.started}")
                 StatRow(Icons.Outlined.EmojiEvents, "Games won", "${s.won}")
+                val dailyStars = stars[AppStore.DAILY_KEY].orEmpty()
+                val earned = when (category) {
+                    StatsCategory.OVERALL -> stars.values.sumOf { it.values.sum() }
+                    StatsCategory.DAILY -> dailyStars.values.sum()
+                    else -> (stars[category.key]?.values?.sum() ?: 0) +
+                        dailyStars.filterKeys { date ->
+                            runCatching { Daily.difficultyFor(LocalDate.parse(date)).id == category.key }.getOrDefault(false)
+                        }.values.sum()
+                }
+                StatRow(Icons.Outlined.StarOutline, "Stars earned", "$earned")
                 StatRow(Icons.Outlined.Percent, "Win rate", "${s.winRate}%")
                 StatRow(Icons.Outlined.Flag, "Perfect wins", "${s.perfectWins}")
                 StatRow(Icons.Outlined.Timer, "Best time", s.bestTimeMs?.let(::formatTime) ?: "–")
@@ -124,7 +139,8 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
                     solvedValue,
                 )
                 Text(
-                    "Perfect wins have no mistakes and no hints.",
+                    "Stars: 1 for solving, 2 without hints, 3 also without mistakes, 4 also under 5 minutes. " +
+                        "Daily challenges count toward their difficulty too. Perfect wins have no mistakes and no hints.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp),

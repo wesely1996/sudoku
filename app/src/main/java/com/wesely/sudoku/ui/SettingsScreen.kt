@@ -81,7 +81,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                     }
                 }
                 Section("Gameplay") {
-                    Toggle("Show mistakes", "Mark wrong numbers in red and count mistakes", settings.showMistakes) { v ->
+                    Toggle("Show mistakes", "Mark wrong numbers in red (mistakes always count for stars)", settings.showMistakes) { v ->
                         update { it.copy(showMistakes = v) }
                     }
                     Toggle("Highlight same numbers", null, settings.highlightSameNumbers) { v ->

@@ -17,7 +17,8 @@ data class GameState(
     val mistakes: Int = 0,
     val hints: Int = 0,
     val history: List<Snapshot> = emptyList(),
-    val countMistakes: Boolean = true,
+    /** When mistakes are not shown, a wrong number still clears notes so it doesn't give itself away. */
+    val revealMistakes: Boolean = true,
     val autoRemoveNotes: Boolean = true,
 ) {
     fun isGiven(i: Int) = puzzle.givens[i] != 0
@@ -51,11 +52,11 @@ data class GameState(
         val wrong = d != puzzle.solution[i]
         val newNotes = notes.toMutableList()
         newNotes[i] = 0
-        if (autoRemoveNotes && !(wrong && countMistakes)) clearNotes(newNotes, i, d)
+        if (autoRemoveNotes && !(wrong && revealMistakes)) clearNotes(newNotes, i, d)
         return copy(
             values = values.toMutableList().also { it[i] = d },
             notes = newNotes,
-            mistakes = mistakes + if (wrong && countMistakes) 1 else 0,
+            mistakes = mistakes + if (wrong) 1 else 0,
             history = pushed(),
         )
     }
