@@ -10,6 +10,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -18,9 +20,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
 import com.wesely.sudoku.core.GameState
-import com.wesely.sudoku.core.Grid
+import com.wesely.sudoku.core.Puzzle
 import com.wesely.sudoku.data.Settings
 import com.wesely.sudoku.ui.theme.BoardColors
 import com.wesely.sudoku.ui.theme.LocalBoardColors
@@ -33,17 +34,18 @@ fun SudokuBoard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalBoardColors.current
-    val measurer = rememberTextMeasurer(cacheSize = 64)
+    val measurer = rememberTextMeasurer(cacheSize = 96)
+    val n = game.puzzle.size
     Canvas(
         modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .pointerInput(Unit) {
+            .pointerInput(n) {
                 detectTapGestures { pos ->
-                    val cell = size.width / 9f
-                    val c = (pos.x / cell).toInt().coerceIn(0, 8)
-                    val r = (pos.y / cell).toInt().coerceIn(0, 8)
-                    onSelect(r * 9 + c)
+                    val cell = size.width / n.toFloat()
+                    val c = (pos.x / cell).toInt().coerceIn(0, n - 1)
+                    val r = (pos.y / cell).toInt().coerceIn(0, n - 1)
+                    onSelect(r * n + c)
                 }
             }
     ) {
@@ -52,7 +54,9 @@ fun SudokuBoard(
 }
 
 private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: BoardColors, measurer: TextMeasurer) {
-    val cell = size.width / 9f
+    val p = game.puzzle
+    val n = p.size
+    val cell = size.width / n
     val radius = CornerRadius(cell * 0.18f)
     drawRoundRect(colors.background, cornerRadius = radius)
 
@@ -60,33 +64,44 @@ private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: Boa
     val selValue = sel?.let { game.values[it] } ?: 0
 
     // Cell backgrounds
-    for (i in 0 until 81) {
+    val backgrounds = Array(p.cells) { colors.background }
+    for (i in 0 until p.cells) {
         val v = game.values[i]
         val bg: Color? = when {
             i == sel -> colors.selected
             settings.showMistakes && game.isWrong(i) -> colors.wrongBackground
             settings.highlightSameNumbers && selValue != 0 && v == selValue -> colors.sameNumber
-            settings.highlightArea && sel != null && Grid.sameUnit(i, sel) -> colors.area
+            settings.highlightArea && sel != null && p.sameUnit(i, sel) -> colors.area
+            p.onDiagonal(i) -> colors.diagonal
             else -> null
         }
         if (bg != null) {
-            drawRect(bg, Offset(Grid.col(i) * cell, Grid.row(i) * cell), Size(cell, cell))
+            backgrounds[i] = bg
+            drawRect(bg, Offset(p.col(i) * cell, p.row(i) * cell), Size(cell, cell))
         }
     }
 
-    // Grid lines
+    // Thin grid lines
     val thin = (cell * 0.025f).coerceAtLeast(1f)
     val thick = (cell * 0.06f).coerceAtLeast(2f)
-    for (k in 1 until 9) {
-        if (k % 3 == 0) continue
-        val p = k * cell
-        drawLine(colors.thinLine, Offset(p, 0f), Offset(p, size.height), thin)
-        drawLine(colors.thinLine, Offset(0f, p), Offset(size.width, p), thin)
+    for (k in 1 until n) {
+        val pos = k * cell
+        drawLine(colors.thinLine, Offset(pos, 0f), Offset(pos, size.height), thin)
+        drawLine(colors.thinLine, Offset(0f, pos), Offset(size.width, pos), thin)
     }
-    for (k in 1 until 3) {
-        val p = k * 3 * cell
-        drawLine(colors.thickLine, Offset(p, 0f), Offset(p, size.height), thick)
-        drawLine(colors.thickLine, Offset(0f, p), Offset(size.width, p), thick)
+
+    // Thick borders wherever two neighbouring cells belong to different regions
+    for (i in 0 until p.cells) {
+        val r = p.row(i)
+        val c = p.col(i)
+        if (c < n - 1 && p.regions[i] != p.regions[i + 1]) {
+            val x = (c + 1) * cell
+            drawLine(colors.thickLine, Offset(x, r * cell), Offset(x, (r + 1) * cell), thick, StrokeCap.Square)
+        }
+        if (r < n - 1 && p.regions[i] != p.regions[i + n]) {
+            val y = (r + 1) * cell
+            drawLine(colors.thickLine, Offset(c * cell, y), Offset((c + 1) * cell, y), thick, StrokeCap.Square)
+        }
     }
     drawRoundRect(
         colors.thickLine,
@@ -96,12 +111,14 @@ private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: Boa
         style = Stroke(thick),
     )
 
+    val labelCells = drawCages(p, cell, colors, measurer, backgrounds)
+
     // Digits and notes
-    val digitSize = (cell * 0.62f).toSp()
-    val noteSize = (cell * 0.25f).toSp()
-    for (i in 0 until 81) {
-        val x = Grid.col(i) * cell
-        val y = Grid.row(i) * cell
+    val noteCols = if (n > 9) 4 else 3
+    val noteRows = (n + noteCols - 1) / noteCols
+    for (i in 0 until p.cells) {
+        val x = p.col(i) * cell
+        val y = p.row(i) * cell
         val v = game.values[i]
         if (v != 0) {
             val color = when {
@@ -110,14 +127,17 @@ private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: Boa
                 else -> colors.entered
             }
             val weight = if (game.isGiven(i)) FontWeight.ExtraBold else FontWeight.SemiBold
-            val layout = measurer.measure(v.toString(), TextStyle(color = color, fontSize = digitSize, fontWeight = weight))
-            drawText(
-                layout,
-                topLeft = Offset(x + (cell - layout.size.width) / 2, y + (cell - layout.size.height) / 2),
-            )
+            val fontSize = (cell * if (v >= 10) 0.5f else 0.6f).toSp()
+            val layout = measurer.measure(v.toString(), TextStyle(color = color, fontSize = fontSize, fontWeight = weight))
+            drawText(layout, topLeft = Offset(x + (cell - layout.size.width) / 2, y + (cell - layout.size.height) / 2))
         } else if (game.notes[i] != 0) {
-            val sub = cell / 3f
-            for (d in 1..9) {
+            // Leave room for a killer cage sum in the top-left corner.
+            val top = if (i in labelCells) cell * 0.26f else cell * 0.04f
+            val left = cell * 0.04f
+            val subW = (cell - 2 * left) / noteCols
+            val subH = (cell - top - cell * 0.04f) / noteRows
+            val noteSize = (minOf(subW, subH) * 0.78f).toSp()
+            for (d in 1..n) {
                 if (!game.hasNote(i, d)) continue
                 val highlight = settings.highlightSameNumbers && d == selValue
                 val layout = measurer.measure(
@@ -128,11 +148,59 @@ private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: Boa
                         fontWeight = if (highlight) FontWeight.ExtraBold else FontWeight.Medium,
                     ),
                 )
-                val nx = x + ((d - 1) % 3) * sub
-                val ny = y + ((d - 1) / 3) * sub
-                drawText(layout, topLeft = Offset(nx + (sub - layout.size.width) / 2, ny + (sub - layout.size.height) / 2))
+                val nx = x + left + ((d - 1) % noteCols) * subW
+                val ny = y + top + ((d - 1) / noteCols) * subH
+                drawText(layout, topLeft = Offset(nx + (subW - layout.size.width) / 2, ny + (subH - layout.size.height) / 2))
             }
         }
     }
 }
 
+/** Draws dashed killer cages and their sums. Returns the cells that carry a sum label. */
+private fun DrawScope.drawCages(
+    p: Puzzle,
+    cell: Float,
+    colors: BoardColors,
+    measurer: TextMeasurer,
+    backgrounds: Array<Color>,
+): Set<Int> {
+    val cageOf = p.cageOf ?: return emptySet()
+    val n = p.size
+    val inset = cell * 0.09f
+    val stroke = (cell * 0.025f).coerceAtLeast(1f)
+    val dash = PathEffect.dashPathEffect(floatArrayOf(cell * 0.08f, cell * 0.06f))
+    fun same(i: Int, dr: Int, dc: Int): Boolean {
+        val r = p.row(i) + dr
+        val c = p.col(i) + dc
+        return r in 0 until n && c in 0 until n && cageOf[r * n + c] == cageOf[i]
+    }
+    fun line(a: Offset, b: Offset) = drawLine(colors.cage, a, b, stroke, pathEffect = dash)
+    for (i in 0 until p.cells) {
+        val left = p.col(i) * cell
+        val top = p.row(i) * cell
+        val right = left + cell
+        val bottom = top + cell
+        val x0 = if (same(i, 0, -1)) left else left + inset
+        val x1 = if (same(i, 0, 1)) right else right - inset
+        val y0 = if (same(i, -1, 0)) top else top + inset
+        val y1 = if (same(i, 1, 0)) bottom else bottom - inset
+        if (!same(i, -1, 0)) line(Offset(x0, top + inset), Offset(x1, top + inset))
+        if (!same(i, 1, 0)) line(Offset(x0, bottom - inset), Offset(x1, bottom - inset))
+        if (!same(i, 0, -1)) line(Offset(left + inset, y0), Offset(left + inset, y1))
+        if (!same(i, 0, 1)) line(Offset(right - inset, y0), Offset(right - inset, y1))
+    }
+    val labels = HashSet<Int>()
+    for (cage in p.cages) {
+        val first = cage.cells.min()
+        labels += first
+        val layout = measurer.measure(
+            cage.sum.toString(),
+            TextStyle(color = colors.cage, fontSize = (cell * 0.22f).toSp(), fontWeight = FontWeight.Bold),
+        )
+        val x = p.col(first) * cell + inset * 0.6f
+        val y = p.row(first) * cell + inset * 0.35f
+        drawRect(backgrounds[first], Offset(x, y), Size(layout.size.width.toFloat(), layout.size.height.toFloat() * 0.9f))
+        drawText(layout, topLeft = Offset(x, y))
+    }
+    return labels
+}

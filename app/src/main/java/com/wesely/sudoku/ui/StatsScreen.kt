@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Variant
+import com.wesely.sudoku.data.Keys
 import com.wesely.sudoku.data.AppStore
 import java.time.LocalDate
 import com.wesely.sudoku.core.formatTime
@@ -53,14 +55,15 @@ import com.wesely.sudoku.data.StatsCategory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
+fun StatsScreen(app: SudokuApp, initialVariant: Variant, onBack: () -> Unit) {
     val stats by app.store.stats.collectAsStateWithLifecycle()
     val progress by app.store.progress.collectAsStateWithLifecycle()
     val daily by app.store.daily.collectAsStateWithLifecycle()
     val stars by app.store.stars.collectAsStateWithLifecycle()
+    var variant by rememberSaveable { mutableStateOf(initialVariant) }
     var category by rememberSaveable { mutableStateOf(StatsCategory.OVERALL) }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val s = stats[category.key] ?: CategoryStats()
+    val s = stats[Keys.stats(variant, category)] ?: CategoryStats()
 
     Scaffold(
         topBar = { SimpleTopBar("Statistics", onBack) },
@@ -75,6 +78,7 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                VariantSelector(variant) { variant = it }
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                     OutlinedTextField(
                         value = category.label,
@@ -97,10 +101,11 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(2.dp))
 
+                val difficulty = Difficulty.entries.firstOrNull { it.id == category.key }
                 val solvedCount = when (category) {
-                    StatsCategory.OVERALL -> progress.values.sumOf { it.size }
+                    StatsCategory.OVERALL -> Difficulty.entries.sumOf { progress[Keys.level(variant, it)]?.size ?: 0 }
                     StatsCategory.DAILY -> daily.size
-                    else -> progress[category.key]?.size ?: 0
+                    else -> progress[Keys.level(variant, difficulty!!)]?.size ?: 0
                 }
                 val solvedLabel = when (category) {
                     StatsCategory.OVERALL -> "Levels solved"
@@ -117,13 +122,17 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
                 StatRow(Icons.Outlined.PlayCircle, "Games started", "${s.started}")
                 StatRow(Icons.Outlined.EmojiEvents, "Games won", "${s.won}")
                 val dailyStars = stars[AppStore.DAILY_KEY].orEmpty()
+                // Daily stars also count toward the variant and difficulty the daily was.
+                fun dailyStarsWhere(match: (Daily.Pick) -> Boolean) = dailyStars.filterKeys { date ->
+                    runCatching { match(Daily.pick(LocalDate.parse(date))) }.getOrDefault(false)
+                }.values.sum()
                 val earned = when (category) {
-                    StatsCategory.OVERALL -> stars.values.sumOf { it.values.sum() }
+                    StatsCategory.OVERALL ->
+                        Difficulty.entries.sumOf { stars[Keys.level(variant, it)]?.values?.sum() ?: 0 } +
+                            dailyStarsWhere { it.variant == variant }
                     StatsCategory.DAILY -> dailyStars.values.sum()
-                    else -> (stars[category.key]?.values?.sum() ?: 0) +
-                        dailyStars.filterKeys { date ->
-                            runCatching { Daily.difficultyFor(LocalDate.parse(date)).id == category.key }.getOrDefault(false)
-                        }.values.sum()
+                    else -> (stars[Keys.level(variant, difficulty!!)]?.values?.sum() ?: 0) +
+                        dailyStarsWhere { it.variant == variant && it.difficulty == difficulty }
                 }
                 StatRow(Icons.Outlined.StarOutline, "Stars earned", "$earned")
                 StatRow(Icons.Outlined.Percent, "Win rate", "${s.winRate}%")
@@ -140,7 +149,7 @@ fun StatsScreen(app: SudokuApp, onBack: () -> Unit) {
                 )
                 Text(
                     "Stars: 1 for solving, 2 without hints, 3 also without mistakes, 4 also under 5 minutes. " +
-                        "Daily challenges count toward their difficulty too. Perfect wins have no mistakes and no hints.",
+                        "The daily challenge is shared by all variants and also counts toward its variant and difficulty. Perfect wins have no mistakes and no hints.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp),

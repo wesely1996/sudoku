@@ -1,6 +1,7 @@
 package com.wesely.sudoku.data
 
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Variant
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,6 +16,8 @@ data class Settings(
     val autoRemoveNotes: Boolean = true,
     val showTimer: Boolean = true,
     val keepScreenOn: Boolean = true,
+    /** Variant selected on the home screen. */
+    val variant: String = Variant.CLASSIC.id,
 )
 
 /** Statistics buckets. OVERALL aggregates everything, DAILY covers daily challenges. */
@@ -62,8 +65,28 @@ data class SavedGame(
     val elapsedMs: Long,
     val mistakes: Int,
     val hints: Int,
+    val variant: String = Variant.CLASSIC.id,
 ) {
     val difficultyEnum: Difficulty get() = Difficulty.fromId(difficulty)
+    val variantEnum: Variant get() = Variant.fromId(variant)
+}
+
+/**
+ * Storage keys. Classic keeps the keys of the app's first versions so existing progress stays;
+ * the other variants are prefixed with their id. The daily challenge is shared by all variants.
+ */
+object Keys {
+    /** Key of a variant/difficulty in progress, stars and attempts. */
+    fun level(v: Variant, d: Difficulty) = if (v == Variant.CLASSIC) d.id else "${v.id}:${d.id}"
+
+    /** Key of a statistics bucket. */
+    fun stats(v: Variant, c: StatsCategory) = when {
+        c == StatsCategory.DAILY -> c.key
+        v == Variant.CLASSIC -> c.key
+        else -> "${v.id}:${c.key}"
+    }
+
+    fun savedLevel(v: Variant) = if (v == Variant.CLASSIC) "saved_level" else "saved_level_${v.id}"
 }
 
 @Serializable

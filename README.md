@@ -4,14 +4,19 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 
 ## Features
 
-- **4 difficulties × 1000 levels** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution and is graded by the solving techniques it needs. Within a difficulty, levels get gradually harder.
-- **Daily challenge**: one new puzzle each day, the same for every player, generated offline from the date. Difficulty depends on the weekday (Mon easy … Sat expert). Tracks a day streak.
+- **4 variants**, picked with `<  CLASSIC  >` on the home screen:
+  - **Classic**: 9×9 with rows, columns and 3×3 boxes.
+  - **Jigsaw**: 12×12 with digits 1–12 and irregular regions.
+  - **Killer**: 9×9 with dashed cages. Each cage's digits add up to its sum and don't repeat.
+  - **Diagonal X**: 9×9 where both shaded diagonals also hold 1–9.
+- **4 difficulties × 1000 levels per variant** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution. Within a difficulty, levels get gradually harder.
+- **Daily challenge**: one new puzzle each day, shared by all variants and the same for every player, chosen offline from the date. The date also picks the variant and difficulty at random. Tracks a day streak.
 - **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ under 5 minutes. Mistakes always count, even when "Show mistakes" is off.
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
 - **Daily runs count toward their difficulty too**: a daily win shows up in the statistics and star totals of its difficulty as well as in Overall and Daily.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
 - **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
-- **Statistics**: Overall by default. A dropdown switches to a single difficulty or to the Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
+- **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
 - **In-app updates** (Settings → Check for updates): downloads the latest GitHub release APK and opens the system installer. This is the only time the app goes online.
 
@@ -20,8 +25,9 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 | Path | What |
 | --- | --- |
 | `app/` | Android app (Kotlin, Jetpack Compose) |
-| `app/src/main/assets/puzzles/` | Bundled puzzle packs: `puzzle,solution` per line |
-| `tools/generate_puzzles.py` | Regenerates the packs (`python3 tools/generate_puzzles.py`) |
+| `app/src/main/assets/puzzles/<variant>/` | Bundled puzzle packs, one file per difficulty |
+| `tools/generate_puzzles.py` | Generates the Classic packs (`python3 tools/generate_puzzles.py`) |
+| `tools/VariantGenerator.java` | Generates the Jigsaw, Killer and Diagonal X packs (`java tools/VariantGenerator.java`) |
 | `branding/logo.png` | Source logo; launcher icons are derived from it |
 | `.github/workflows/android.yml` | CI/CD |
 

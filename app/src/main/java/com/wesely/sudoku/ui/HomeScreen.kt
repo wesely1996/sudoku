@@ -18,6 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.BarChart
@@ -47,6 +51,8 @@ import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.core.Stars
+import com.wesely.sudoku.core.Variant
+import com.wesely.sudoku.data.Keys
 import com.wesely.sudoku.data.AppStore
 import com.wesely.sudoku.core.formatTime
 import com.wesely.sudoku.data.StatsCategory
@@ -56,21 +62,24 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun HomeScreen(
     app: SudokuApp,
-    onPlayLevel: (Difficulty, Int) -> Unit,
+    onPlayLevel: (Variant, Difficulty, Int) -> Unit,
     onDaily: () -> Unit,
-    onLevels: () -> Unit,
+    onLevels: (Variant) -> Unit,
     onStats: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val store = app.store
-    val saved by store.savedLevel.collectAsStateWithLifecycle()
+    val settings by store.settings.collectAsStateWithLifecycle()
+    val variant = Variant.fromId(settings.variant)
+    val savedLevels by store.savedLevels.collectAsStateWithLifecycle()
+    val saved = savedLevels[variant]
     val progress by store.progress.collectAsStateWithLifecycle()
     val daily by store.daily.collectAsStateWithLifecycle()
     val savedDaily by store.savedDaily.collectAsStateWithLifecycle()
     val stats by store.stats.collectAsStateWithLifecycle()
     val stars by store.stars.collectAsStateWithLifecycle()
     val attempts by store.attempts.collectAsStateWithLifecycle()
-    val startLevel = rememberLevelStarter(saved, onPlayLevel)
+    val startLevel = rememberLevelStarter(saved) { d, i -> onPlayLevel(variant, d, i) }
 
     Column(
         Modifier
@@ -89,29 +98,9 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(20.dp))
 
-            // Continue
-            saved?.let { s ->
-                Button(
-                    onClick = { onPlayLevel(s.difficultyEnum, s.index) },
-                    modifier = Modifier.fillMaxWidth().height(64.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, null)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Continue", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "${s.difficultyEnum.label} · Level ${s.index + 1} · ${formatTime(s.elapsedMs)}",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-            }
-
             // Daily challenge
             val today = LocalDate.now()
+            val dailyPick = remember(today) { Daily.pick(today) }
             val todayTime = daily[today.toString()]
             val dailyInProgress = savedDaily?.date == today.toString()
             val streak = stats[StatsCategory.DAILY.key]?.let { s ->
@@ -131,7 +120,7 @@ fun HomeScreen(
                     Column(Modifier.weight(1f)) {
                         Text("Daily Challenge", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "${today.format(DateTimeFormatter.ofPattern("EEEE, MMM d"))} · ${Daily.difficultyFor(today).label}",
+                            "${today.format(DateTimeFormatter.ofPattern("EEEE, MMM d"))} · ${dailyPick.variant.displayName} · ${dailyPick.difficulty.label}",
                             style = MaterialTheme.typography.labelMedium,
                         )
                         if (streak > 0) {
@@ -151,14 +140,38 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
+            VariantSelector(variant) { v -> store.updateSettings { it.copy(variant = v.id) } }
+            Spacer(Modifier.height(12.dp))
+            // Continue
+            saved?.let { s ->
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = { onPlayLevel(variant, s.difficultyEnum, s.index) },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, null)
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Continue", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${s.difficultyEnum.label} · Level ${s.index + 1} · ${formatTime(s.elapsedMs)}",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
             Text("New game", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(10.dp))
             for (d in Difficulty.entries) {
-                val solved = progress[d.id]?.size ?: 0
+                val solved = progress[Keys.level(variant, d)]?.size ?: 0
                 val total = 1000
-                val next = remember(d, saved, attempts, progress) { store.nextLevel(d, app.puzzles.count(d)) }
-                val earned = stars[d.id]?.values?.sum() ?: 0
+                val next = remember(variant, d, saved, attempts, progress) { store.nextLevel(variant, d, app.puzzles.count(variant, d)) }
+                val earned = stars[Keys.level(variant, d)]?.values?.sum() ?: 0
                 Surface(
                     onClick = { if (next != null) startLevel(d, next) },
                     enabled = next != null,
@@ -205,7 +218,7 @@ fun HomeScreen(
 
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                NavButton(Icons.Outlined.GridView, "Levels", onLevels, Modifier.weight(1f))
+                NavButton(Icons.Outlined.GridView, "Levels", { onLevels(variant) }, Modifier.weight(1f))
                 NavButton(Icons.Outlined.BarChart, "Statistics", onStats, Modifier.weight(1f))
                 NavButton(Icons.Outlined.Settings, "Settings", onSettings, Modifier.weight(1f))
             }

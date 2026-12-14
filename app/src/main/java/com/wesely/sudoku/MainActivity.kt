@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Variant
 import com.wesely.sudoku.data.GameKind
 import com.wesely.sudoku.ui.GameScreen
 import com.wesely.sudoku.ui.GameViewModel
@@ -56,8 +57,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun NavHostController.playLevel(d: Difficulty, index: Int, replaceCurrent: Boolean = false) {
-    navigate("game/level/${d.id}/$index") {
+private fun NavHostController.playLevel(v: Variant, d: Difficulty, index: Int, replaceCurrent: Boolean = false) {
+    navigate("game/level/${v.id}/${d.id}/$index") {
         if (replaceCurrent) popUpTo("home")
         launchSingleTop = true
     }
@@ -71,40 +72,45 @@ private fun AppNavigation(app: SudokuApp) {
         composable("home") {
             HomeScreen(
                 app = app,
-                onPlayLevel = { d, i -> nav.playLevel(d, i) },
+                onPlayLevel = { v, d, i -> nav.playLevel(v, d, i) },
                 onDaily = { nav.navigate("game/daily") },
-                onLevels = { nav.navigate("levels") },
+                onLevels = { v -> nav.navigate("levels/${v.id}") },
                 onStats = { nav.navigate("stats") },
                 onSettings = { nav.navigate("settings") },
             )
         }
-        composable("levels") {
-            LevelsScreen(app, onBack = { nav.popBackStack() }, onPlayLevel = { d, i -> nav.playLevel(d, i) })
+        composable("levels/{variant}") { entry ->
+            val v = Variant.fromId(entry.arguments?.getString("variant"))
+            LevelsScreen(app, v, onBack = { nav.popBackStack() }, onPlayLevel = { variant, d, i -> nav.playLevel(variant, d, i) })
         }
-        composable("stats") { StatsScreen(app, onBack = { nav.popBackStack() }) }
+        composable("stats") {
+            StatsScreen(app, Variant.fromId(settings.variant), onBack = { nav.popBackStack() })
+        }
         composable("settings") { SettingsScreen(app, onBack = { nav.popBackStack() }) }
         composable(
-            "game/level/{difficulty}/{index}",
+            "game/level/{variant}/{difficulty}/{index}",
             arguments = listOf(
+                navArgument("variant") { type = NavType.StringType },
                 navArgument("difficulty") { type = NavType.StringType },
                 navArgument("index") { type = NavType.IntType },
             ),
         ) { entry ->
             val d = Difficulty.fromId(entry.arguments!!.getString("difficulty")!!)
+            val v = Variant.fromId(entry.arguments!!.getString("variant"))
             val index = entry.arguments!!.getInt("index")
-            val vm = viewModel { GameViewModel(app, GameKind.LEVEL, d, index) }
+            val vm = viewModel { GameViewModel(app, GameKind.LEVEL, v, d, index) }
             GameScreen(
                 vm = vm,
                 settings = settings,
                 onBack = { nav.popBackStack() },
                 onNextLevel = { ui ->
-                    val next = app.store.nextLevel(ui.difficulty, app.puzzles.count(ui.difficulty))
-                    if (next != null) nav.playLevel(ui.difficulty, next, replaceCurrent = true) else nav.popBackStack()
+                    val next = app.store.nextLevel(ui.variant, ui.difficulty, app.puzzles.count(ui.variant, ui.difficulty))
+                    if (next != null) nav.playLevel(ui.variant, ui.difficulty, next, replaceCurrent = true) else nav.popBackStack()
                 },
             )
         }
         composable("game/daily") {
-            val vm = viewModel { GameViewModel(app, GameKind.DAILY, null, 0) }
+            val vm = viewModel { GameViewModel(app, GameKind.DAILY, null, null, 0) }
             GameScreen(
                 vm = vm,
                 settings = settings,

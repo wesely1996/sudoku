@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -118,9 +119,9 @@ fun GameScreen(
                             )
                             Text(
                                 if (u.kind == GameKind.DAILY) {
-                                    "${u.date?.format(DateTimeFormatter.ofPattern("MMM d"))} · ${u.difficulty.label}"
+                                    "${u.date?.format(DateTimeFormatter.ofPattern("MMM d"))} · ${u.variant.displayName} · ${u.difficulty.label}"
                                 } else {
-                                    u.difficulty.label
+                                    "${u.variant.displayName} · ${u.difficulty.label}"
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -287,36 +288,46 @@ private fun ToolButton(
 
 @Composable
 private fun NumberPad(u: GameUi, onDigit: (Int) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (d in 1..9) {
-            val remaining = u.game.remaining(d)
-            val done = remaining <= 0
-            Surface(
-                onClick = { onDigit(d) },
-                enabled = !done,
-                shape = RoundedCornerShape(12.dp),
-                color = scheme.surface,
-                shadowElevation = if (done) 0.dp else 1.dp,
-                modifier = Modifier.weight(1f).aspectRatio(0.72f).alpha(if (done) 0.25f else 1f),
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        "$d",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (u.game.notesMode) scheme.onSurfaceVariant else scheme.primary,
-                    )
-                    Text(
-                        if (done) " " else "$remaining",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
+    val n = u.game.puzzle.size
+    // 9 digits fit one row; 12 digits are split into two rows of 6.
+    val rows = (1..n).chunked(if (n > 9) 6 else 9)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (row in rows) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (d in row) DigitKey(u, d, if (n > 9) 1.25f else 0.72f, onDigit)
             }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.DigitKey(u: GameUi, d: Int, ratio: Float, onDigit: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val remaining = u.game.remaining(d)
+    val done = remaining <= 0
+    Surface(
+        onClick = { onDigit(d) },
+        enabled = !done,
+        shape = RoundedCornerShape(12.dp),
+        color = scheme.surface,
+        shadowElevation = if (done) 0.dp else 1.dp,
+        modifier = Modifier.weight(1f).aspectRatio(ratio).alpha(if (done) 0.25f else 1f),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                "$d",
+                fontSize = if (d >= 10) 24.sp else 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (u.game.notesMode) scheme.onSurfaceVariant else scheme.primary,
+            )
+            Text(
+                if (done) " " else "$remaining",
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
         }
     }
 }
