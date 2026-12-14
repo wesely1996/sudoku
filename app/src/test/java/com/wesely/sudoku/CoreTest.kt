@@ -51,6 +51,10 @@ class CoreTest {
         assertEquals(12, jigsaw.size)
         assertEquals(36, jigsaw.units.size)
         assertTrue((0 until 12).all { g -> jigsaw.regions.count { it == g } == 12 })
+        // Regions must really be irregular, not the plain 3x4 boxes.
+        for (d in Difficulty.entries) {
+            assertTrue(pack(Variant.JIGSAW, d).none { it.regions.contentEquals(Puzzle.standardBoxes(12)) })
+        }
         val diagonal = pack(Variant.DIAGONAL, Difficulty.EASY).first()
         assertEquals(29, diagonal.units.size)
         assertTrue(diagonal.onDiagonal(0) && diagonal.onDiagonal(8) && !diagonal.onDiagonal(1))
