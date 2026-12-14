@@ -56,13 +56,15 @@ class Puzzle(
 
     /** Rows, columns, regions and (optionally) the two diagonals. */
     val units: List<IntArray> by lazy {
+        // Not `size` inside buildList: that would be the list's own size.
+        val n = size
         buildList {
-            for (r in 0 until size) add(IntArray(size) { r * size + it })
-            for (c in 0 until size) add(IntArray(size) { it * size + c })
-            for (g in 0 until size) add((0 until cells).filter { regions[it] == g }.toIntArray())
+            for (r in 0 until n) add(IntArray(n) { r * n + it })
+            for (c in 0 until n) add(IntArray(n) { it * n + c })
+            for (g in 0 until n) add((0 until cells).filter { regions[it] == g }.toIntArray())
             if (diagonals) {
-                add(IntArray(size) { it * size + it })
-                add(IntArray(size) { it * size + (size - 1 - it) })
+                add(IntArray(n) { it * n + it })
+                add(IntArray(n) { it * n + (n - 1 - it) })
             }
         }
     }

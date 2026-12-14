@@ -5,7 +5,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -26,6 +28,8 @@ import com.wesely.sudoku.data.Settings
 import com.wesely.sudoku.ui.theme.BoardColors
 import com.wesely.sudoku.ui.theme.LocalBoardColors
 
+private const val CORNER_PERCENT = 2
+
 @Composable
 fun SudokuBoard(
     game: GameState,
@@ -40,6 +44,8 @@ fun SudokuBoard(
         modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            // Keeps tinted corner cells and region lines inside the rounded frame.
+            .clip(RoundedCornerShape(percent = CORNER_PERCENT))
             .pointerInput(n) {
                 detectTapGestures { pos ->
                     val cell = size.width / n.toFloat()
@@ -57,7 +63,7 @@ private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: Boa
     val p = game.puzzle
     val n = p.size
     val cell = size.width / n
-    val radius = CornerRadius(cell * 0.18f)
+    val radius = CornerRadius(size.width * CORNER_PERCENT / 100f)
     drawRoundRect(colors.background, cornerRadius = radius)
 
     val sel = game.selected

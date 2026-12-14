@@ -553,20 +553,35 @@ public class VariantGenerator {
 
     // ---- jigsaw 12x12 ----
 
+    /**
+     * Irregular 12x12 regions: starts from 3x4 boxes and repeatedly moves a border cell of
+     * region A into a neighbouring region B while a cell of B that touches A moves into A
+     * (sizes stay 12), keeping both regions connected.
+     */
     static int[] jigsawRegions(SplittableRandom rng) {
-        int n = 12;
+        int n = 12, cells = n * n;
         int[] region = Shape.boxes(n, 3, 4);
-        int swaps = 0;
-        for (int attempt = 0; attempt < 20_000 && swaps < 260; attempt++) {
-            int a = rng.nextInt(n * n);
+        int moves = 0;
+        for (int attempt = 0; attempt < 50_000 && moves < 400; attempt++) {
+            int a = rng.nextInt(cells);
             int[] nb = neighbours(a, n);
-            int b = nb[rng.nextInt(nb.length)];
-            if (region[a] == region[b]) continue;
-            int ra = region[a], rb = region[b];
+            int x = nb[rng.nextInt(nb.length)];
+            int ra = region[a], rb = region[x];
+            if (ra == rb) continue;
+            // cells of B (other than x's swap partner a) that touch A
+            List<Integer> options = new ArrayList<>();
+            for (int i = 0; i < cells; i++) {
+                if (region[i] != rb) continue;
+                for (int j : neighbours(i, n)) {
+                    if (region[j] == ra && j != a) { options.add(i); break; }
+                }
+            }
+            if (options.isEmpty()) continue;
+            int b = options.get(rng.nextInt(options.size()));
             region[a] = rb;
             region[b] = ra;
             if (connected(region, ra, n) && connected(region, rb, n)) {
-                swaps++;
+                moves++;
             } else {
                 region[a] = ra;
                 region[b] = rb;
