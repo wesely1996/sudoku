@@ -4,9 +4,9 @@ import com.wesely.sudoku.core.Attempts
 import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.core.GameState
-import com.wesely.sudoku.core.Grid
 import com.wesely.sudoku.core.Puzzle
 import com.wesely.sudoku.core.Stars
+import com.wesely.sudoku.core.Variant
 import com.wesely.sudoku.core.Version
 import com.wesely.sudoku.core.formatTime
 import org.junit.Assert.assertEquals
@@ -19,36 +19,80 @@ import java.io.File
 import java.time.LocalDate
 
 class CoreTest {
-    private fun pack(d: Difficulty): List<Puzzle> =
-        File("src/main/assets/puzzles/${d.id}.txt").readLines().filter { it.isNotBlank() }.map(Puzzle::parse)
+    private fun pack(v: Variant, d: Difficulty): List<Puzzle> =
+        File("src/main/assets/puzzles/${v.id}/${d.id}.txt").readLines().filter { it.isNotBlank() }.map { Puzzle.parse(v, it) }
+
+    private fun pack(d: Difficulty) = pack(Variant.CLASSIC, d)
+
+    private fun assertConsistent(p: Puzzle) {
+        assertTrue(p.isValidSolution())
+        for (i in 0 until p.cells) if (p.givens[i] != 0) assertEquals(p.solution[i], p.givens[i])
+    }
 
     @Test
-    fun packsHaveThousandValidUniquePuzzlesEach() {
-        val seen = HashSet<String>()
-        for (d in Difficulty.entries) {
-            val puzzles = pack(d)
-            assertEquals(1000, puzzles.size)
-            for (p in puzzles) {
-                assertTrue(Grid.isValidSolution(p.solution))
-                for (i in 0 until 81) {
-                    if (p.givens[i] != 0) assertEquals(p.solution[i], p.givens[i])
+    fun everyVariantHasThousandValidPuzzlesPerDifficulty() {
+        for (v in Variant.entries) {
+            val seen = HashSet<String>()
+            for (d in Difficulty.entries) {
+                val puzzles = pack(v, d)
+                assertEquals("$v $d", 1000, puzzles.size)
+                for (p in puzzles) {
+                    assertConsistent(p)
+                    val id = p.givens.joinToString("") + p.regions.joinToString("") + (p.cageOf?.joinToString("") ?: "")
+                    assertTrue("$v duplicate", seen.add(id))
                 }
-                assertTrue(seen.add(p.givens.joinToString("")))
             }
         }
     }
 
     @Test
-    fun dailyIsDeterministicAndValid() {
-        val date = LocalDate.of(2026, 12, 12)
-        val p = pack(Daily.difficultyFor(date))
-        val a = Daily.puzzleFor(date, p)
-        val b = Daily.puzzleFor(date, p)
-        assertEquals(a.givens.toList(), b.givens.toList())
-        assertTrue(Grid.isValidSolution(a.solution))
-        for (i in 0 until 81) if (a.givens[i] != 0) assertEquals(a.solution[i], a.givens[i])
-        val next = Daily.puzzleFor(date.plusDays(7), p)
-        assertNotEquals(a.givens.toList(), next.givens.toList())
+    fun variantShapes() {
+        val jigsaw = pack(Variant.JIGSAW, Difficulty.EASY).first()
+        assertEquals(12, jigsaw.size)
+        assertEquals(36, jigsaw.units.size)
+        assertTrue((0 until 12).all { g -> jigsaw.regions.count { it == g } == 12 })
+        // Regions must really be irregular, not the plain 3x4 boxes.
+        for (d in Difficulty.entries) {
+            assertTrue(pack(Variant.JIGSAW, d).none { it.regions.contentEquals(Puzzle.standardBoxes(12)) })
+        }
+        val diagonal = pack(Variant.DIAGONAL, Difficulty.EASY).first()
+        assertEquals(29, diagonal.units.size)
+        assertTrue(diagonal.onDiagonal(0) && diagonal.onDiagonal(8) && !diagonal.onDiagonal(1))
+        val killer = pack(Variant.KILLER, Difficulty.EXPERT).first()
+        assertTrue(killer.givens.all { it == 0 })
+        assertEquals(405, killer.cages.sumOf { it.sum })
+        assertEquals(81, killer.cages.sumOf { it.cells.size })
+    }
+
+    @Test
+    fun dailyIsSharedDeterministicAndValid() {
+        val date = LocalDate.of(2026, 12, 14)
+        assertEquals(Daily.pick(date), Daily.pick(date))
+        // Over a few weeks every variant comes up and every daily is a valid puzzle.
+        val variants = HashSet<Variant>()
+        for (k in 0 until 40L) {
+            val day = date.plusDays(k)
+            val pick = Daily.pick(day)
+            variants += pick.variant
+            val p = Daily.puzzleFor(day, pack(pick.variant, pick.difficulty), pick.variant)
+            assertConsistent(p)
+            val again = Daily.puzzleFor(day, pack(pick.variant, pick.difficulty), pick.variant)
+            assertEquals(p.givens.toList(), again.givens.toList())
+            assertEquals(p.regions.toList(), again.regions.toList())
+        }
+        assertEquals(Variant.entries.toSet(), variants)
+    }
+
+    @Test
+    fun twelveByTwelveGameplay() {
+        val p = pack(Variant.JIGSAW, Difficulty.EASY).first()
+        val empty = (0 until p.cells).first { p.givens[it] == 0 }
+        var g = GameState(p).select(empty).input(p.solution[empty])
+        assertEquals(p.solution[empty], g.values[empty])
+        g = g.select((0 until p.cells).first { g.values[it] == 0 }).toggleNotesMode().input(12)
+        assertTrue(g.hasNote(g.selected!!, 12))
+        while (!g.isSolved) g = g.hint()
+        assertTrue(g.isSolved)
     }
 
     @Test

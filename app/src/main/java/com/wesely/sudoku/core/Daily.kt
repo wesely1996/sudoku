@@ -1,49 +1,62 @@
 package com.wesely.sudoku.core
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.random.Random
 
 /**
- * The daily challenge is picked from the bundled packs and then scrambled with
- * Sudoku-preserving transformations (digit relabelling, row/column swaps inside
- * bands and stacks, band/stack swaps and transposition). Everything is seeded by
- * the date, so every player gets the same puzzle on the same day, fully offline,
- * and it never looks like one of the numbered levels.
+ * One daily challenge for everyone: the date picks a random variant, difficulty and puzzle
+ * from the bundled packs, then scrambles it with a rotation/reflection of the whole grid
+ * (regions, cages and diagonals move along) and, except for killer, a relabelling of the
+ * digits. Everything is seeded by the date, so every player gets the same puzzle, offline.
  */
 object Daily {
-    fun difficultyFor(date: LocalDate): Difficulty = when (date.dayOfWeek) {
-        DayOfWeek.MONDAY -> Difficulty.EASY
-        DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.SUNDAY -> Difficulty.MEDIUM
-        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY -> Difficulty.HARD
-        DayOfWeek.SATURDAY -> Difficulty.EXPERT
-        null -> Difficulty.MEDIUM
+    data class Pick(val variant: Variant, val difficulty: Difficulty)
+
+    private fun rng(date: LocalDate) = Random(date.toEpochDay() * 7_919L + 104_729L)
+
+    fun pick(date: LocalDate): Pick {
+        val rng = rng(date)
+        val variant = Variant.entries[rng.nextInt(Variant.entries.size)]
+        val difficulty = Difficulty.entries[rng.nextInt(Difficulty.entries.size)]
+        return Pick(variant, difficulty)
     }
 
-    fun puzzleFor(date: LocalDate, pack: List<Puzzle>): Puzzle {
-        val rng = Random(date.toEpochDay() * 7_919L + 104_729L)
+    fun puzzleFor(date: LocalDate, pack: List<Puzzle>, variant: Variant): Puzzle {
+        val rng = rng(date)
+        rng.nextInt(); rng.nextInt() // the variant and difficulty draws of pick()
         val base = pack[rng.nextInt(pack.size)]
-        return transform(base, rng)
+        return transform(base, rng, relabel = variant != Variant.KILLER)
     }
 
-    fun transform(p: Puzzle, rng: Random): Puzzle {
-        val digits = (1..9).shuffled(rng)
-        val rows = permutation(rng)
-        val cols = permutation(rng)
-        val transpose = rng.nextBoolean()
-        fun map(src: IntArray) = IntArray(81) { i ->
-            var r = rows[i / 9]
-            var c = cols[i % 9]
-            if (transpose) r = c.also { c = r }
-            val v = src[r * 9 + c]
-            if (v == 0) 0 else digits[v - 1]
+    /** Applies one of the 8 symmetries of the square and an optional digit relabelling. */
+    fun transform(p: Puzzle, rng: Random, relabel: Boolean): Puzzle {
+        val n = p.size
+        val op = rng.nextInt(8)
+        val digits = if (relabel) (1..n).shuffled(rng) else (1..n).toList()
+        fun target(i: Int): Int {
+            val r = i / n
+            val c = i % n
+            val (r2, c2) = when (op) {
+                0 -> r to c
+                1 -> c to n - 1 - r
+                2 -> n - 1 - r to n - 1 - c
+                3 -> n - 1 - c to r
+                4 -> r to n - 1 - c
+                5 -> n - 1 - r to c
+                6 -> c to r
+                else -> n - 1 - c to n - 1 - r
+            }
+            return r2 * n + c2
         }
-        return Puzzle(map(p.givens), map(p.solution))
-    }
-
-    /** Random permutation of 0..8 that keeps rows inside their bands. */
-    private fun permutation(rng: Random): IntArray {
-        val bands = (0..2).shuffled(rng)
-        return bands.flatMap { b -> (0..2).shuffled(rng).map { b * 3 + it } }.toIntArray()
+        fun moveDigits(src: IntArray) = IntArray(p.cells).also { out ->
+            for (i in 0 until p.cells) out[target(i)] = if (src[i] == 0) 0 else digits[src[i] - 1]
+        }
+        fun moveIds(src: IntArray) = IntArray(p.cells).also { out -> for (i in 0 until p.cells) out[target(i)] = src[i] }
+        return p.copy(
+            givens = moveDigits(p.givens),
+            solution = moveDigits(p.solution),
+            regions = moveIds(p.regions),
+            cageOf = p.cageOf?.let(::moveIds),
+        )
     }
 }

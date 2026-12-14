@@ -4,13 +4,13 @@ package com.wesely.sudoku.core
 data class Snapshot(val values: List<Int>, val notes: List<Int>, val hinted: Set<Int>)
 
 /**
- * Immutable state of one Sudoku game. Notes are 9-bit masks (bit d-1 = note d).
+ * Immutable state of one Sudoku game. Notes are bit masks (bit d-1 = note d).
  * All actions return a new state, which keeps the UI simple and the logic testable.
  */
 data class GameState(
     val puzzle: Puzzle,
     val values: List<Int> = puzzle.givens.toList(),
-    val notes: List<Int> = List(81) { 0 },
+    val notes: List<Int> = List(puzzle.cells) { 0 },
     val hinted: Set<Int> = emptySet(),
     val selected: Int? = null,
     val notesMode: Boolean = false,
@@ -24,10 +24,10 @@ data class GameState(
     fun isGiven(i: Int) = puzzle.givens[i] != 0
     fun isLocked(i: Int) = isGiven(i) || i in hinted
     fun isWrong(i: Int) = values[i] != 0 && values[i] != puzzle.solution[i]
-    val isSolved: Boolean get() = (0 until 81).all { values[it] == puzzle.solution[it] }
+    val isSolved: Boolean get() = (0 until puzzle.cells).all { values[it] == puzzle.solution[it] }
 
     /** How many of digit [d] still have to be placed correctly. */
-    fun remaining(d: Int): Int = 9 - (0 until 81).count { values[it] == d && !isWrong(it) }
+    fun remaining(d: Int): Int = puzzle.size - (0 until puzzle.cells).count { values[it] == d && !isWrong(it) }
 
     fun hasNote(i: Int, d: Int) = notes[i] shr (d - 1) and 1 == 1
 
@@ -40,7 +40,7 @@ data class GameState(
 
     fun input(d: Int): GameState {
         val i = selected ?: return this
-        if (isLocked(i) || d !in 1..9) return this
+        if (isLocked(i) || d !in 1..puzzle.size) return this
         if (notesMode) {
             if (values[i] != 0) return this
             return copy(
@@ -79,7 +79,7 @@ data class GameState(
     /** Reveals the selected cell, or the first empty/wrong cell when the selection is already right. */
     fun hint(): GameState {
         val target = selected?.takeIf { !isLocked(it) && values[it] != puzzle.solution[it] }
-            ?: (0 until 81).firstOrNull { values[it] != puzzle.solution[it] }
+            ?: (0 until puzzle.cells).firstOrNull { values[it] != puzzle.solution[it] }
             ?: return this
         val d = puzzle.solution[target]
         val newNotes = notes.toMutableList()
@@ -97,7 +97,7 @@ data class GameState(
 
     private fun clearNotes(notes: MutableList<Int>, i: Int, d: Int) {
         val mask = (1 shl (d - 1)).inv()
-        for (p in Grid.peers[i]) notes[p] = notes[p] and mask
+        for (p in puzzle.peers[i]) notes[p] = notes[p] and mask
     }
 
     companion object {

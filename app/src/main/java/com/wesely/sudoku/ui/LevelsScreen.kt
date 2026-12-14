@@ -13,6 +13,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import com.wesely.sudoku.core.Attempts
 import com.wesely.sudoku.core.Stars
+import com.wesely.sudoku.core.Variant
+import com.wesely.sudoku.data.Keys
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -52,19 +54,20 @@ import com.wesely.sudoku.core.Difficulty
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, Int) -> Unit) {
+fun LevelsScreen(app: SudokuApp, variant: Variant, onBack: () -> Unit, onPlayLevel: (Variant, Difficulty, Int) -> Unit) {
     val progress by app.store.progress.collectAsStateWithLifecycle()
-    val saved by app.store.savedLevel.collectAsStateWithLifecycle()
+    val savedLevels by app.store.savedLevels.collectAsStateWithLifecycle()
+    val saved = savedLevels[variant]
     val stars by app.store.stars.collectAsStateWithLifecycle()
     val attempts by app.store.attempts.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val today = remember { LocalDate.now() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val difficulty = Difficulty.entries[tab]
-    val startLevel = rememberLevelStarter(saved, onPlayLevel)
+    val startLevel = rememberLevelStarter(saved) { d, i -> onPlayLevel(variant, d, i) }
 
     Scaffold(
-        topBar = { SimpleTopBar("Levels", onBack) },
+        topBar = { SimpleTopBar("Levels · ${variant.displayName}", onBack) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -73,9 +76,10 @@ fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, I
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(d.label) })
                 }
             }
-            val solved = progress[difficulty.id].orEmpty()
-            val count = app.puzzles.count(difficulty)
-            val levelStars = stars[difficulty.id].orEmpty()
+            val key = Keys.level(variant, difficulty)
+            val solved = progress[key].orEmpty()
+            val count = app.puzzles.count(variant, difficulty)
+            val levelStars = stars[key].orEmpty()
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +103,7 @@ fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, I
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, top = 2.dp),
             )
-            key(difficulty) {
+            key(variant, difficulty) {
                 val state = rememberLazyGridState()
                 LaunchedEffect(Unit) {
                     val next = (0 until count).firstOrNull { it !in solved } ?: 0
@@ -117,7 +121,7 @@ fun LevelsScreen(app: SudokuApp, onBack: () -> Unit, onPlayLevel: (Difficulty, I
                         val lockedUntil = if (inProgress) {
                             null
                         } else {
-                            Attempts.availableFrom(attempts[difficulty.id]?.get(i)?.let(LocalDate::parse), today)
+                            Attempts.availableFrom(attempts[key]?.get(i)?.let(LocalDate::parse), today)
                         }
                         LevelCell(
                             index = i,

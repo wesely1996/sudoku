@@ -33,6 +33,10 @@ data class BoardColors(
     val area: Color,
     val sameNumber: Color,
     val note: Color,
+    /** Background of the diagonal cells in Diagonal X. */
+    val diagonal: Color,
+    /** Dashed killer cage outlines and their sums. */
+    val cage: Color,
 )
 
 private val LightBoard = BoardColors(
@@ -47,6 +51,8 @@ private val LightBoard = BoardColors(
     area = Color(0xFFEEF1F7),
     sameNumber = Color(0xFFDCE4F7),
     note = Color(0xFF5B6680),
+    diagonal = Color(0xFFF3E9D2),
+    cage = Color(0xFF6B7690),
 )
 
 private val DarkBoard = BoardColors(
@@ -61,6 +67,8 @@ private val DarkBoard = BoardColors(
     area = Color(0xFF1F2A49),
     sameNumber = Color(0xFF2A3A68),
     note = Color(0xFFA7B1CC),
+    diagonal = Color(0xFF2B3150),
+    cage = Color(0xFF9AA6C8),
 )
 
 val LocalBoardColors = staticCompositionLocalOf { LightBoard }

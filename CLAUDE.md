@@ -21,22 +21,27 @@ You need an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), w
 ## Project layout
 
 - `app/src/main/java/com/wesely/sudoku/`
-  - `core/`: pure Kotlin game logic: `Puzzle`, `GameState` (immutable; actions return a new state), `Daily`, `Version`. Unit-tested in `app/src/test`.
+  - `core/`: pure Kotlin game logic: `Puzzle` (any size, regions, optional diagonals and killer cages), `Variant`, `GameState` (immutable; actions return a new state), `Daily`, `Rules` (stars, weekly attempts), `Version`. Unit-tested in `app/src/test`.
   - `data/`: `AppStore` (all persisted state, SharedPreferences + kotlinx.serialization JSON), `PuzzleRepository` (loads the packs from assets).
   - `ui/`: Compose screens (Home, Levels, Game, Statistics, Settings), `GameViewModel`, `Board` (Canvas), `theme/`.
   - `update/UpdateManager.kt`: user-triggered updater reading the latest GitHub Release.
-- `app/src/main/assets/puzzles/{easy,medium,hard,expert}.txt`: 1000 lines each, `puzzle,solution` (81 digits each, `0` = empty).
-- `tools/generate_puzzles.py`: regenerates the packs deterministically (`python3 tools/generate_puzzles.py`). Every puzzle must have a unique solution. The packs are sorted from most to fewest clues.
+- `app/src/main/assets/puzzles/<variant>/{easy,medium,hard,expert}.txt`: 1000 lines each. Cells use `0`-`9`, `A`-`C` (10-12); `0` = empty.
+  - `classic`, `diagonal`: `puzzle,solution`
+  - `jigsaw` (12×12): `puzzle,solution,regions` (regions as letters `a`-`l`)
+  - `killer`: `puzzle,solution,cages,sums` (cage index per cell in base 62, sums separated by `.`)
+- `tools/generate_puzzles.py` makes the Classic packs. `tools/VariantGenerator.java` (`java tools/VariantGenerator.java`, JDK 17+) makes the Jigsaw, Killer and Diagonal X packs. Both are deterministic. Every puzzle must have a unique solution. Packs are sorted from easiest to hardest.
+- Don't regenerate or reorder existing packs: progress, stars and attempts are stored by level index.
 - `branding/logo.png`: source logo. Launcher icons and `logo_full`/`logo_emblem` drawables are derived from it.
 
 ## Rules for the app
 
 - **Offline first:** no analytics, ads, accounts or background network calls. The only network access is the update check that the player starts in Settings.
-- The daily challenge must stay deterministic for a given date. It uses `kotlin.random.Random(seed)` with symmetry transforms of a bundled puzzle, so don't change the seed or the transform order without a reason.
+- **Variants:** Classic, Jigsaw (12×12), Killer and Diagonal X each have their own packs, statistics, stars, weekly attempts and saved game. Storage keys come from `data/Models.kt` `Keys`: Classic uses the original unprefixed keys, and the others are prefixed with the variant id.
+- **Daily challenge:** one for all variants. `Daily.pick(date)` picks the variant and difficulty at random, and `Daily.puzzleFor` picks a puzzle and applies a rotation/reflection plus digit relabelling (no relabelling for killer). It must stay deterministic for a given date, so don't change the seed or the draw order without a reason.
 - Persisted JSON models in `data/Models.kt` must stay backward compatible: add fields with defaults and don't rename them.
 - **Stars:** `core/Rules.kt` `Stars.forResult`: 1 solved, 2 no hints, 3 no mistakes, 4 under 5 minutes (cumulative). Best stars per puzzle are stored in `AppStore.stars`.
 - **Weekly attempts:** starting a level records it in `AppStore.attempts` and locks it for 7 days (`Attempts.availableFrom`); the game in progress stays playable.
-- Daily wins count for the Daily bucket, their difficulty and Overall in the statistics.
+- Daily wins count for the shared Daily bucket and for their variant's difficulty and Overall in the statistics.
 - The colour palette comes from the logo: navy `#1B2A48`, red `#D12732`, cream `#F3E9D2`.
 
 ## CI/CD (`.github/workflows/android.yml`)

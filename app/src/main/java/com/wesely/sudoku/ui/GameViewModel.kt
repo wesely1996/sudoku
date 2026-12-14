@@ -4,7 +4,9 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wesely.sudoku.SudokuApp
+import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Variant
 import com.wesely.sudoku.core.GameState
 import com.wesely.sudoku.data.GameKind
 import com.wesely.sudoku.data.SavedGame
@@ -23,6 +25,7 @@ import java.time.LocalDate
 
 data class GameUi(
     val kind: GameKind,
+    val variant: Variant,
     val difficulty: Difficulty,
     val index: Int,
     val date: LocalDate?,
@@ -35,6 +38,7 @@ data class GameUi(
 class GameViewModel(
     private val app: SudokuApp,
     private val kind: GameKind,
+    variant: Variant?,
     difficulty: Difficulty?,
     private val index: Int,
 ) : ViewModel() {
@@ -55,9 +59,11 @@ class GameViewModel(
     init {
         viewModelScope.launch {
             val date = if (kind == GameKind.DAILY) LocalDate.now() else null
-            val d = if (date != null) com.wesely.sudoku.core.Daily.difficultyFor(date) else difficulty!!
+            val pick = date?.let(Daily::pick)
+            val v = pick?.variant ?: variant!!
+            val d = pick?.difficulty ?: difficulty!!
             val puzzle = withContext(Dispatchers.Default) {
-                if (date != null) app.puzzles.daily(date) else app.puzzles.level(d, index)
+                if (date != null) app.puzzles.daily(date) else app.puzzles.level(v, d, index)
             }
             val settings = store.settings.value
             var game = GameState(
@@ -65,8 +71,9 @@ class GameViewModel(
                 revealMistakes = settings.showMistakes,
                 autoRemoveNotes = settings.autoRemoveNotes,
             )
-            val saved = if (kind == GameKind.DAILY) store.savedDaily.value else store.savedLevel.value
-            val matches = saved != null && saved.difficulty == d.id &&
+            val saved = if (kind == GameKind.DAILY) store.savedDaily.value else store.savedLevel(v)
+            val matches = saved != null && saved.difficulty == d.id && saved.variant == v.id &&
+                saved.values.size == puzzle.cells &&
                 (if (kind == GameKind.DAILY) saved.date == date.toString() else saved.index == index)
             if (matches) {
                 game = game.copy(
@@ -82,7 +89,7 @@ class GameViewModel(
                 val blocked = if (date != null) {
                     if (store.daily.value.containsKey(date.toString())) date.plusDays(1) else null
                 } else {
-                    store.availableFrom(d, index)
+                    store.availableFrom(v, d, index)
                 }
                 if (blocked != null) {
                     _blockedUntil.value = blocked
@@ -90,11 +97,11 @@ class GameViewModel(
                 }
                 if (kind == GameKind.LEVEL) {
                     if (saved != null) store.recordAbandon(saved)
-                    store.recordAttempt(d, index)
+                    store.recordAttempt(v, d, index)
                 }
-                store.recordStart(kind, d)
+                store.recordStart(kind, v, d)
             }
-            _ui.value = GameUi(kind, d, index, date, game, accumulatedMs)
+            _ui.value = GameUi(kind, v, d, index, date, game, accumulatedMs)
             save()
             updateClock()
         }
@@ -161,7 +168,7 @@ class GameViewModel(
         runningSince = null
         ticker?.cancel()
         val result = store.recordWin(
-            kind, ui.difficulty, index, ui.date, accumulatedMs, ui.game.mistakes, ui.game.hints,
+            kind, ui.variant, ui.difficulty, index, ui.date, accumulatedMs, ui.game.mistakes, ui.game.hints,
         )
         _ui.value = ui.copy(elapsedMs = accumulatedMs, win = result, game = ui.game.copy(selected = null))
     }
@@ -173,6 +180,7 @@ class GameViewModel(
             SavedGame(
                 kind = kind,
                 difficulty = ui.difficulty.id,
+                variant = ui.variant.id,
                 index = index,
                 date = ui.date?.toString(),
                 values = ui.game.values,

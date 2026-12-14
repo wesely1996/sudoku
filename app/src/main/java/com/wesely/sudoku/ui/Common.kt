@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.wesely.sudoku.core.Variant
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
@@ -123,5 +129,33 @@ fun rememberLevelStarter(saved: SavedGame?, start: (Difficulty, Int) -> Unit): (
     }
     return { d, i ->
         if (saved == null || (saved.difficulty == d.id && saved.index == i)) start(d, i) else pending = d to i
+    }
+}
+
+/** `<  CLASSIC  >`: cycles through the variants. */
+@Composable
+fun VariantSelector(variant: Variant, onChange: (Variant) -> Unit) {
+    val all = Variant.entries
+    fun step(delta: Int) = onChange(all[(all.indexOf(variant) + delta + all.size) % all.size])
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { step(-1) }) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous variant", modifier = Modifier.size(32.dp))
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                variant.label,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 2.sp,
+            )
+            Text(
+                variant.description,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = { step(1) }) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next variant", modifier = Modifier.size(32.dp))
+        }
     }
 }
