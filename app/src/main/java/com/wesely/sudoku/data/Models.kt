@@ -48,6 +48,24 @@ data class CategoryStats(
 ) {
     val winRate: Int get() = if (started == 0) 0 else (won * 100 / started)
     val averageTimeMs: Long? get() = if (won == 0) null else totalTimeMs / won
+
+    companion object {
+        /**
+         * Overall of a variant: the sum of its difficulties (games, wins, perfect wins, time,
+         * hints), the fastest best time, and the streaks of [overall], which can't be added up.
+         */
+        fun total(difficulties: List<CategoryStats>, overall: CategoryStats) = CategoryStats(
+            started = difficulties.sumOf { it.started },
+            won = difficulties.sumOf { it.won },
+            perfectWins = difficulties.sumOf { it.perfectWins },
+            totalTimeMs = difficulties.sumOf { it.totalTimeMs },
+            bestTimeMs = difficulties.mapNotNull { it.bestTimeMs }.minOrNull(),
+            currentStreak = overall.currentStreak,
+            bestStreak = overall.bestStreak,
+            hintsUsed = difficulties.sumOf { it.hintsUsed },
+            lastWinDate = overall.lastWinDate,
+        )
+    }
 }
 
 @Serializable

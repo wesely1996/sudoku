@@ -63,7 +63,13 @@ fun StatsScreen(app: SudokuApp, initialVariant: Variant, onBack: () -> Unit) {
     var variant by rememberSaveable { mutableStateOf(initialVariant) }
     var category by rememberSaveable { mutableStateOf(StatsCategory.OVERALL) }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val s = stats[Keys.stats(variant, category)] ?: CategoryStats()
+    fun bucket(c: StatsCategory) = stats[Keys.stats(variant, c)] ?: CategoryStats()
+    // Overall adds up the difficulties so it always matches them.
+    val s = if (category == StatsCategory.OVERALL) {
+        CategoryStats.total(Difficulty.entries.map { bucket(StatsCategory.of(it)) }, bucket(StatsCategory.OVERALL))
+    } else {
+        bucket(category)
+    }
 
     Scaffold(
         topBar = { SimpleTopBar("Statistics", onBack) },

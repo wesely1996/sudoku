@@ -7,6 +7,7 @@ import com.wesely.sudoku.core.GameState
 import com.wesely.sudoku.core.Puzzle
 import com.wesely.sudoku.core.Stars
 import com.wesely.sudoku.core.Variant
+import com.wesely.sudoku.data.CategoryStats
 import com.wesely.sudoku.core.Version
 import com.wesely.sudoku.core.formatTime
 import org.junit.Assert.assertEquals
@@ -208,5 +209,22 @@ class CoreTest {
         val wrong = (1..9).first { it != p.solution[empty] }
         val g = GameState(p, revealMistakes = false).select(empty).input(wrong)
         assertEquals(1, g.mistakes)
+    }
+
+    @Test
+    fun overallIsTheSumOfTheDifficulties() {
+        val easy = CategoryStats(started = 5, won = 4, perfectWins = 2, totalTimeMs = 400_000, bestTimeMs = 60_000, hintsUsed = 3)
+        val hard = CategoryStats(started = 3, won = 1, perfectWins = 0, totalTimeMs = 900_000, bestTimeMs = 900_000, hintsUsed = 4)
+        val overall = CategoryStats(currentStreak = 2, bestStreak = 6)
+        val t = CategoryStats.total(listOf(easy, CategoryStats(), hard, CategoryStats()), overall)
+        assertEquals(8, t.started)
+        assertEquals(5, t.won)
+        assertEquals(2, t.perfectWins)
+        assertEquals(7, t.hintsUsed)
+        assertEquals(1_300_000L, t.totalTimeMs)
+        assertEquals(60_000L, t.bestTimeMs)
+        assertEquals(62, t.winRate)
+        assertEquals(260_000L, t.averageTimeMs)
+        assertEquals(6, t.bestStreak)
     }
 }
