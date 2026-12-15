@@ -2,6 +2,7 @@ package com.wesely.sudoku.data
 
 import android.content.Context
 import com.wesely.sudoku.core.Attempts
+import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.core.Stars
 import com.wesely.sudoku.core.Variant
@@ -69,10 +70,38 @@ class AppStore(context: Context) {
     )
     val savedLevels: StateFlow<Map<Variant, SavedGame>> = _savedLevels.asStateFlow()
 
+    /** ISO date -> the daily's variant and difficulty ([Daily.Pick.key]), fixed once chosen. */
+    private val _dailyPicks = MutableStateFlow(read("daily_picks", MapSerializer(String.serializer(), String.serializer()), emptyMap()))
+    val dailyPicks: StateFlow<Map<String, String>> = _dailyPicks.asStateFlow()
+
     private val _savedDaily = MutableStateFlow(read("saved_daily", SavedGame.serializer().nullable, null))
     val savedDaily: StateFlow<SavedGame?> = _savedDaily.asStateFlow()
 
     fun savedLevel(v: Variant): SavedGame? = _savedLevels.value[v]
+
+    /** Number of different levels the player has started, per variant and difficulty. */
+    fun playCounts(): Map<Daily.Pick, Int> =
+        Daily.allPicks.associateWith { _attempts.value[Keys.level(it.variant, it.difficulty)]?.size ?: 0 }
+
+    /**
+     * Today's daily variant and difficulty. Chosen from the player's habits the first time it is
+     * asked for on that day and stored, so it can't change while they play during the day.
+     */
+    fun dailyPick(date: LocalDate = LocalDate.now()): Daily.Pick {
+        val key = date.toString()
+        _dailyPicks.value[key]?.let(Daily.Pick::fromKey)?.let { return it }
+        // A daily already in progress (e.g. started before this version) keeps its puzzle.
+        val pick = _savedDaily.value?.takeIf { it.date == key }?.let { Daily.Pick(it.variantEnum, it.difficultyEnum) }
+            ?: Daily.pick(date, Daily.weights(playCounts()))
+        val map = _dailyPicks.value + (key to pick.key)
+        _dailyPicks.value = map
+        write("daily_picks", MapSerializer(String.serializer(), String.serializer()), map)
+        return pick
+    }
+
+    /** The variant and difficulty a past daily had (dailies before stored picks used [Daily.uniformPick]). */
+    fun pickOn(date: LocalDate): Daily.Pick =
+        _dailyPicks.value[date.toString()]?.let(Daily.Pick::fromKey) ?: Daily.uniformPick(date)
 
     fun updateSettings(transform: (Settings) -> Settings) {
         _settings.value = transform(_settings.value)

@@ -25,9 +25,8 @@ class PuzzleRepository(private val assets: AssetManager) {
 
     fun pack(v: Variant, d: Difficulty): List<Puzzle> = lines(v, d).map { Puzzle.parse(v, it) }
 
-    /** Today's daily challenge, shared by all variants. */
-    fun daily(date: LocalDate): Puzzle {
-        val pick = Daily.pick(date)
+    /** The daily challenge of [date] for the given variant and difficulty. */
+    fun daily(date: LocalDate, pick: Daily.Pick): Puzzle {
         val lines = lines(pick.variant, pick.difficulty)
         // Only the chosen line is parsed: puzzleFor needs a list, so wrap the lines lazily.
         val pack = object : AbstractList<Puzzle>() {

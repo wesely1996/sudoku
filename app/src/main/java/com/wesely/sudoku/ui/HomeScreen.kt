@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wesely.sudoku.R
 import com.wesely.sudoku.SudokuApp
-import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.core.Stars
 import com.wesely.sudoku.core.Variant
@@ -100,7 +99,7 @@ fun HomeScreen(
 
             // Daily challenge
             val today = LocalDate.now()
-            val dailyPick = remember(today) { Daily.pick(today) }
+            val dailyPick = remember(today) { store.dailyPick(today) }
             val todayTime = daily[today.toString()]
             val dailyInProgress = savedDaily?.date == today.toString()
             val streak = stats[StatsCategory.DAILY.key]?.let { s ->

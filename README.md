@@ -10,7 +10,7 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
   - **Killer**: 9×9 with dashed cages. Each cage's digits add up to its sum and don't repeat.
   - **Diagonal X**: 9×9 where both shaded diagonals also hold 1–9.
 - **4 difficulties × 1000 levels per variant** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution. Within a difficulty, levels get gradually harder.
-- **Daily challenge**: one new puzzle each day, shared by all variants and the same for every player, chosen offline from the date. The date also picks the variant and difficulty at random. Tracks a day streak.
+- **Daily challenge**: one new puzzle each day, chosen offline. Its variant and difficulty follow how you play: what you play most comes up most often, then the neighbouring difficulties. A variant you haven't played only comes up as Easy or Medium. Today's pick is fixed once chosen. Tracks a day streak.
 - **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ under 5 minutes. Mistakes always count, even when "Show mistakes" is off.
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
 - **Daily runs count toward their difficulty too**: a daily win shows up in the statistics and star totals of its difficulty as well as in Overall and Daily.
