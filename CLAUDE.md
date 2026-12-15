@@ -37,7 +37,10 @@ You need an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), w
 
 - **Offline first:** no analytics, ads, accounts or background network calls. The only network access is the update check that the player starts in Settings.
 - **Variants:** Classic, Jigsaw (12×12), Killer and Diagonal X each have their own packs, statistics, stars, weekly attempts and saved game. Storage keys come from `data/Models.kt` `Keys`: Classic uses the original unprefixed keys, and the others are prefixed with the variant id.
-- **Daily challenge:** one for all variants. `Daily.pick(date)` picks the variant and difficulty at random, and `Daily.puzzleFor` picks a puzzle and applies a rotation/reflection plus digit relabelling (no relabelling for killer). It must stay deterministic for a given date, so don't change the seed or the draw order without a reason.
+- **Daily challenge:** one per day across all variants, personalised.
+  - **Weights:** `Daily.weights` builds them from `AppStore.playCounts()` (distinct levels started per variant and difficulty). Each played difficulty also lends weight to its neighbours (`SPREAD`). Unplayed variants get only Easy/Medium with a small share.
+  - **Pick:** `Daily.pick(date, weights)` is a date-seeded weighted draw. `AppStore.dailyPick` stores each day's pick in `daily_picks`, so it can't change during the day. `pickOn` returns past picks, falling back to `Daily.uniformPick` (the 1.2.0 rule) for older days.
+  - **Puzzle:** `Daily.puzzleFor` picks the puzzle and applies a rotation/reflection plus digit relabelling (none for killer). Keep it deterministic: don't change the seed or the draw order without a reason.
 - Persisted JSON models in `data/Models.kt` must stay backward compatible: add fields with defaults and don't rename them.
 - **Stars:** `core/Rules.kt` `Stars.forResult`: 1 solved, 2 no hints, 3 no mistakes, 4 under 5 minutes (cumulative). Best stars per puzzle are stored in `AppStore.stars`.
 - **Weekly attempts:** starting a level records it in `AppStore.attempts` and locks it for 7 days (`Attempts.availableFrom`); the game in progress stays playable.

@@ -59,11 +59,11 @@ class GameViewModel(
     init {
         viewModelScope.launch {
             val date = if (kind == GameKind.DAILY) LocalDate.now() else null
-            val pick = date?.let(Daily::pick)
+            val pick = date?.let { store.dailyPick(it) }
             val v = pick?.variant ?: variant!!
             val d = pick?.difficulty ?: difficulty!!
             val puzzle = withContext(Dispatchers.Default) {
-                if (date != null) app.puzzles.daily(date) else app.puzzles.level(v, d, index)
+                if (date != null) app.puzzles.daily(date, pick!!) else app.puzzles.level(v, d, index)
             }
             val settings = store.settings.value
             var game = GameState(

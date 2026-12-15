@@ -124,7 +124,7 @@ fun StatsScreen(app: SudokuApp, initialVariant: Variant, onBack: () -> Unit) {
                 val dailyStars = stars[AppStore.DAILY_KEY].orEmpty()
                 // Daily stars also count toward the variant and difficulty the daily was.
                 fun dailyStarsWhere(match: (Daily.Pick) -> Boolean) = dailyStars.filterKeys { date ->
-                    runCatching { match(Daily.pick(LocalDate.parse(date))) }.getOrDefault(false)
+                    runCatching { match(app.store.pickOn(LocalDate.parse(date))) }.getOrDefault(false)
                 }.values.sum()
                 val earned = when (category) {
                     StatsCategory.OVERALL ->
@@ -149,7 +149,7 @@ fun StatsScreen(app: SudokuApp, initialVariant: Variant, onBack: () -> Unit) {
                 )
                 Text(
                     "Stars: 1 for solving, 2 without hints, 3 also without mistakes, 4 also under 5 minutes. " +
-                        "The daily challenge is shared by all variants and also counts toward its variant and difficulty. Perfect wins have no mistakes and no hints.",
+                        "The daily challenge follows how you play: mostly the variants and difficulties you pick, sometimes Easy or Medium of a variant you haven't tried. It also counts toward its variant and difficulty. Perfect wins have no mistakes and no hints.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp),

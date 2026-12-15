@@ -65,22 +65,67 @@ class CoreTest {
     }
 
     @Test
-    fun dailyIsSharedDeterministicAndValid() {
+    fun dailyPuzzlesAreDeterministicAndValid() {
         val date = LocalDate.of(2026, 12, 14)
-        assertEquals(Daily.pick(date), Daily.pick(date))
-        // Over a few weeks every variant comes up and every daily is a valid puzzle.
-        val variants = HashSet<Variant>()
+        val newPlayer = Daily.weights(emptyMap())
+        assertEquals(Daily.pick(date, newPlayer), Daily.pick(date, newPlayer))
         for (k in 0 until 40L) {
             val day = date.plusDays(k)
-            val pick = Daily.pick(day)
-            variants += pick.variant
-            val p = Daily.puzzleFor(day, pack(pick.variant, pick.difficulty), pick.variant)
-            assertConsistent(p)
-            val again = Daily.puzzleFor(day, pack(pick.variant, pick.difficulty), pick.variant)
-            assertEquals(p.givens.toList(), again.givens.toList())
-            assertEquals(p.regions.toList(), again.regions.toList())
+            for (pick in listOf(Daily.pick(day, newPlayer), Daily.uniformPick(day))) {
+                val p = Daily.puzzleFor(day, pack(pick.variant, pick.difficulty), pick.variant)
+                assertConsistent(p)
+                val again = Daily.puzzleFor(day, pack(pick.variant, pick.difficulty), pick.variant)
+                assertEquals(p.givens.toList(), again.givens.toList())
+                assertEquals(p.regions.toList(), again.regions.toList())
+            }
         }
-        assertEquals(Variant.entries.toSet(), variants)
+    }
+
+    @Test
+    fun dailyFollowsHowThePlayerPlays() {
+        fun p(v: Variant, d: Difficulty) = Daily.Pick(v, d)
+        // Mostly Classic Medium, some Classic Hard and a little Killer Easy.
+        val played = mapOf(
+            p(Variant.CLASSIC, Difficulty.MEDIUM) to 60,
+            p(Variant.CLASSIC, Difficulty.HARD) to 10,
+            p(Variant.KILLER, Difficulty.EASY) to 5,
+        )
+        val w = Daily.weights(played)
+        val ranked = w.entries.sortedByDescending { it.value }.map { it.key }
+        assertEquals(p(Variant.CLASSIC, Difficulty.MEDIUM), ranked[0])
+        // Its neighbours come next.
+        assertEquals(setOf(p(Variant.CLASSIC, Difficulty.EASY), p(Variant.CLASSIC, Difficulty.HARD)), ranked.subList(1, 3).toSet())
+        assertTrue(w.getValue(p(Variant.CLASSIC, Difficulty.EXPERT)) < w.getValue(p(Variant.CLASSIC, Difficulty.HARD)))
+        // Unplayed variants: only Easy and Medium.
+        for (v in listOf(Variant.JIGSAW, Variant.DIAGONAL)) {
+            assertTrue(w.getValue(p(v, Difficulty.EASY)) > 0 && w.getValue(p(v, Difficulty.MEDIUM)) > 0)
+            assertEquals(0.0, w.getValue(p(v, Difficulty.HARD)), 0.0)
+            assertEquals(0.0, w.getValue(p(v, Difficulty.EXPERT)), 0.0)
+        }
+        // A played variant can come up at any difficulty.
+        assertTrue(w.getValue(p(Variant.KILLER, Difficulty.EXPERT)) > 0)
+
+        // Over many days the draws follow the weights.
+        val counts = HashMap<Daily.Pick, Int>()
+        val start = LocalDate.of(2027, 1, 1)
+        repeat(4000) { counts.merge(Daily.pick(start.plusDays(it.toLong()), w), 1, Int::plus) }
+        val drawn = counts.entries.sortedByDescending { it.value }.map { it.key }
+        assertEquals(p(Variant.CLASSIC, Difficulty.MEDIUM), drawn[0])
+        assertEquals(0, counts[p(Variant.JIGSAW, Difficulty.HARD)] ?: 0)
+        val share = counts.getValue(p(Variant.CLASSIC, Difficulty.MEDIUM)) / 4000.0
+        val expected = w.getValue(p(Variant.CLASSIC, Difficulty.MEDIUM)) / w.values.sum()
+        assertEquals(expected, share, 0.03)
+    }
+
+    @Test
+    fun newPlayerGetsEasyOrMediumOfAnyVariant() {
+        val w = Daily.weights(emptyMap())
+        for (v in Variant.entries) {
+            assertTrue(w.getValue(Daily.Pick(v, Difficulty.EASY)) > 0)
+            assertTrue(w.getValue(Daily.Pick(v, Difficulty.MEDIUM)) > 0)
+            assertEquals(0.0, w.getValue(Daily.Pick(v, Difficulty.HARD)), 0.0)
+        }
+        assertEquals(Daily.Pick(Variant.KILLER, Difficulty.MEDIUM), Daily.Pick.fromKey("killer:medium"))
     }
 
     @Test
