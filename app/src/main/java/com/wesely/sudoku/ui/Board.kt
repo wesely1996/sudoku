@@ -36,6 +36,10 @@ fun SudokuBoard(
     settings: Settings,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Cells a tutorial step points at. */
+    highlight: Set<Int> = emptySet(),
+    /** Cells answered correctly in a tutorial task. */
+    correct: Set<Int> = emptySet(),
 ) {
     val colors = LocalBoardColors.current
     val measurer = rememberTextMeasurer(cacheSize = 96)
@@ -55,11 +59,18 @@ fun SudokuBoard(
                 }
             }
     ) {
-        drawBoard(game, settings, colors, measurer)
+        drawBoard(game, settings, colors, measurer, highlight, correct)
     }
 }
 
-private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: BoardColors, measurer: TextMeasurer) {
+private fun DrawScope.drawBoard(
+    game: GameState,
+    settings: Settings,
+    colors: BoardColors,
+    measurer: TextMeasurer,
+    highlight: Set<Int>,
+    correct: Set<Int>,
+) {
     val p = game.puzzle
     val n = p.size
     val cell = size.width / n
@@ -74,8 +85,10 @@ private fun DrawScope.drawBoard(game: GameState, settings: Settings, colors: Boa
     for (i in 0 until p.cells) {
         val v = game.values[i]
         val bg: Color? = when {
+            i in correct -> colors.correct
             i == sel -> colors.selected
             settings.showMistakes && game.isWrong(i) -> colors.wrongBackground
+            i in highlight -> colors.lesson
             settings.highlightSameNumbers && selValue != 0 && v == selValue -> colors.sameNumber
             settings.highlightArea && sel != null && p.sameUnit(i, sel) -> colors.area
             p.onDiagonal(i) -> colors.diagonal

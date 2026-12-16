@@ -45,6 +45,7 @@ You need an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), w
 - **Stars:** `core/Rules.kt` `Stars.forResult`: 1 solved, 2 no hints, 3 no mistakes, 4 under 5 minutes (cumulative). Best stars per puzzle are stored in `AppStore.stars`.
 - **Weekly attempts:** starting a level records it in `AppStore.attempts` and locks it for 7 days (`Attempts.availableFrom`); the game in progress stays playable.
 - Daily wins count for the shared Daily bucket and for their variant's difficulty and Overall in the statistics.
+- **How to play:** `core/Tutorial.kt` defines the lessons per variant. Example boards are cut from real puzzles in the packs, so they're always valid, and `TutorialTest` checks that every task is deducible. Progress (`TutorialProgress`) is stored per variant in `AppStore.tutorial`. The UI is in `ui/TutorialScreens.kt`: collapsible instructions, a task banner, and the board scaled to fit the screen with the buttons pinned at the bottom.
 - The colour palette comes from the logo: navy `#1B2A48`, red `#D12732`, cream `#F3E9D2`.
 
 ## CI/CD (`.github/workflows/android.yml`)
