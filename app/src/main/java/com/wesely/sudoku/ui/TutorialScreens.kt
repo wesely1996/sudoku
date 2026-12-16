@@ -236,6 +236,86 @@ private sealed interface Feedback {
     data class Right(val message: String) : Feedback
 }
 
+/** Everything that changes while the player works on one step. */
+private class StepState(val step: TutorialStep, alreadySolved: Boolean) {
+    private val task = step.task
+    var board by mutableStateOf(
+        step.board?.let { g -> if (task is Task.Fill && task.preselect) g.select(task.cell) else g }
+    )
+    var correct by mutableStateOf(emptySet<Int>())
+    var solved by mutableStateOf(false)
+
+    /** Latest feedback and a counter so that every message pops up, even a repeated one. */
+    var feedback by mutableStateOf<Feedback?>(null)
+        private set
+    var feedbackSeq by mutableIntStateOf(0)
+        private set
+
+    private fun say(f: Feedback?) {
+        feedback = f
+        if (f != null) feedbackSeq++
+    }
+
+    init {
+        if (alreadySolved) {
+            reveal()
+            feedback = null // no popup when coming back to a solved step
+        }
+    }
+
+    /** Shows the answer and marks the step solved. */
+    fun reveal() {
+        when (task) {
+            is Task.Fill -> {
+                board = board?.let { g -> g.copy(values = g.values.toMutableList().also { it[task.cell] = task.digit }, selected = task.cell) }
+                correct = setOf(task.cell)
+            }
+            is Task.Tap -> correct = task.cells
+            null -> Unit
+        }
+        solved = true
+        say(Feedback.Right(step.success))
+    }
+
+    fun tapCell(i: Int) {
+        val g = board ?: return
+        if (solved) return
+        when (task) {
+            is Task.Tap -> {
+                board = g.select(i)
+                if (i in task.cells) {
+                    correct = setOf(i)
+                    solved = true
+                    say(Feedback.Right(step.success))
+                } else {
+                    say(Feedback.Wrong("Not that one. Look at the highlighted cells and try another."))
+                }
+            }
+            is Task.Fill -> if (!task.preselect) {
+                if (g.values[i] != 0) {
+                    say(Feedback.Wrong("That cell is already filled. Tap an empty cell."))
+                } else {
+                    board = g.select(i)
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    fun digit(d: Int) {
+        val task = task as? Task.Fill ?: return
+        val g = board ?: return
+        if (solved) return
+        val selected = g.selected
+        when {
+            selected == null -> say(Feedback.Wrong("First tap an empty cell on the board."))
+            selected != task.cell -> say(Feedback.Wrong("A ${task.digit} can't go there. Try a different cell."))
+            d != task.digit -> say(Feedback.Wrong("$d doesn't fit in this cell. Check its row, column and region."))
+            else -> reveal()
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LessonScreen(
@@ -257,39 +337,58 @@ fun LessonScreen(
     }
     // Steps whose task is solved (kept across rotation); a completed lesson can be reviewed freely.
     var solvedList by rememberSaveable(variant, index) { mutableStateOf(arrayListOf<Int>()) }
-    val solvedSet = solvedList.toSet()
     val reviewing = index in saved.completed
+
+    val s = steps
+    val current = s?.let { step.coerceIn(0, it.lastIndex) } ?: 0
+    val state = s?.let { remember(variant, index, current) { StepState(it[current], current in solvedList) } }
+    if (state != null && state.solved && current !in solvedList) {
+        LaunchedEffect(current) { solvedList = ArrayList(solvedList + current) }
+    }
 
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                navigationIcon = {
-                    IconButton(onClick = onExit) { Icon(Icons.Filled.Close, "Leave lesson (your place is saved)") }
-                },
-                title = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(lesson.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                        Text(
-                            "Lesson ${index + 1} of ${lessons.size} · ${variant.displayName}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-            )
+            Column {
+                CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                    navigationIcon = {
+                        IconButton(onClick = onExit) { Icon(Icons.Filled.Close, "Leave lesson (your place is saved)") }
+                    },
+                    title = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(lesson.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            Text(
+                                "Lesson ${index + 1}/${lessons.size}" + (s?.let { " · Step ${current + 1}/${it.size}" } ?: ""),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                )
+                if (s != null) {
+                    LinearProgressIndicator(
+                        progress = { (current + 1) / s.size.toFloat() },
+                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                        color = MaterialTheme.colorScheme.secondary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
         },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            val s = steps
-            if (s != null) {
-                val current = step.coerceIn(0, s.lastIndex)
+            if (s != null && state != null) {
+                val hasTask = s[current].task != null
                 LessonNavigation(
-                    step = current,
-                    count = s.size,
-                    canGoNext = s[current].task == null || current in solvedSet || reviewing,
-                    isLast = current == s.lastIndex,
-                    isLastLesson = index == lessons.lastIndex,
+                    canGoBack = current > 0,
+                    showMe = if (hasTask && !state.solved) state::reveal else null,
+                    canGoNext = !hasTask || state.solved || reviewing,
+                    nextLabel = when {
+                        current < s.lastIndex -> "Next"
+                        index == lessons.lastIndex -> "Finish"
+                        else -> "Next lesson"
+                    },
                     onBack = { step = current - 1 },
                     onNext = {
                         if (current < s.lastIndex) {
@@ -305,228 +404,102 @@ fun LessonScreen(
             }
         },
     ) { padding ->
-        val s = steps
-        if (s == null) {
+        if (s == null || state == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             return@Scaffold
         }
-        val current = step.coerceIn(0, s.lastIndex)
         // Remember where the player is, so leaving at any moment resumes here.
         LaunchedEffect(current) {
             val p = store.tutorialProgress(variant)
             store.saveTutorial(variant, p.copy(lesson = index, step = current))
         }
-        StepContent(
-            variant = variant,
-            lessonIndex = index,
-            stepIndex = current,
-            step = s[current],
-            alreadySolved = current in solvedSet,
-            onSolved = { if (current !in solvedList) solvedList = ArrayList(solvedList + current) },
-            modifier = Modifier.padding(padding),
-        )
+        StepContent(state, Modifier.padding(padding))
     }
 }
 
+/**
+ * One step, laid out to fit the screen without scrolling: the step card on top, the board in
+ * all the space that is left, and the number pad under it.
+ */
 @Composable
-private fun StepContent(
-    variant: Variant,
-    lessonIndex: Int,
-    stepIndex: Int,
-    step: TutorialStep,
-    alreadySolved: Boolean,
-    onSolved: () -> Unit,
-    modifier: Modifier,
-) {
+private fun StepContent(state: StepState, modifier: Modifier) {
+    val step = state.step
     val task = step.task
-    val key = Triple(variant, lessonIndex, stepIndex)
-    var board by remember(key) {
-        mutableStateOf(
-            step.board?.let { g -> if (task is Task.Fill && task.preselect) g.select(task.cell) else g }
-        )
-    }
-    var correct by remember(key) { mutableStateOf(emptySet<Int>()) }
-    var feedback by remember(key) { mutableStateOf<Feedback?>(null) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    // On short screens a task step starts with the instructions folded: the banner says what to do.
-    var instructionsOpen by rememberSaveable(key) { mutableStateOf(task == null || screenHeight >= 700.dp) }
-    val scroll = rememberScrollState()
-    val scope = rememberCoroutineScope()
-    fun revealPad() = scope.launch { scroll.animateScrollTo(scroll.maxValue) }
-    var solvedNow by remember(key) { mutableStateOf(alreadySolved) }
-
-    fun solve(message: String) {
-        solvedNow = true
-        onSolved()
-        feedback = Feedback.Right(message)
-    }
-
-    // On short screens, bring the board and number pad into view when the cell is already chosen.
-    LaunchedEffect(key) {
-        if (task is Task.Fill && task.preselect && !solvedNow && screenHeight < 700.dp) {
-            kotlinx.coroutines.delay(150)
-            scroll.animateScrollTo(scroll.maxValue)
-        }
-    }
-
-    // A step solved earlier shows its answer again.
-    LaunchedEffect(key) {
-        if (solvedNow && task != null) {
-            when (task) {
-                is Task.Fill -> {
-                    board = board?.let { reveal(it, task) }
-                    correct = setOf(task.cell)
-                }
-                is Task.Tap -> correct = task.cells
-            }
-            feedback = Feedback.Right(step.success)
-        }
-    }
+    // Task steps on short screens start folded: the card's header already says what to do.
+    var open by rememberSaveable(step.text) { mutableStateOf(task == null || screenHeight >= 700.dp) }
+    val board = state.board
 
     Column(
-        modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        InstructionsCard(step.text, instructionsOpen) { instructionsOpen = !instructionsOpen }
-
-        if (task != null) {
-            TaskBanner(
-                task = task,
-                feedback = feedback,
-                solved = solvedNow,
-                onShowMe = {
-                    when (task) {
-                        is Task.Fill -> {
-                            board = board?.let { reveal(it, task) }
-                            correct = setOf(task.cell)
-                        }
-                        is Task.Tap -> correct = task.cells
-                    }
-                    solve(step.success)
-                },
-            )
-        }
-
-        board?.let { g ->
-            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                // Keep the board small enough that the pad and the buttons stay on screen.
-                val size = minOf(maxWidth, 560.dp, screenHeight * if (screenHeight < 700.dp) 0.42f else 0.48f)
+        StepCard(
+            text = step.text,
+            task = task,
+            solved = state.solved,
+            open = open,
+            onToggle = { open = !open },
+            // Without a board the text may use the whole screen; with one it keeps the board big enough.
+            maxTextHeight = if (board == null) screenHeight else screenHeight * 0.28f,
+        )
+        if (board != null) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val size = minOf(maxWidth, maxHeight, 560.dp)
                 SudokuBoard(
-                    game = g,
+                    game = board,
                     settings = Settings(highlightArea = false),
                     highlight = step.highlight,
-                    correct = correct,
+                    correct = state.correct,
                     modifier = Modifier.width(size),
-                    onSelect = { i ->
-                        when {
-                            task is Task.Tap && !solvedNow -> {
-                                board = g.select(i)
-                                if (i in task.cells) {
-                                    correct = setOf(i)
-                                    solve(step.success)
-                                } else {
-                                    feedback = Feedback.Wrong("Not that one. Look at the highlighted cells and try another.")
-                                }
-                            }
-                            task is Task.Fill && !solvedNow && !task.preselect -> {
-                                if (g.values[i] != 0) {
-                                    feedback = Feedback.Wrong("That cell is already filled. Tap an empty cell.")
-                                } else {
-                                    board = g.select(i)
-                                    feedback = null
-                                    revealPad()
-                                }
-                            }
-                            else -> Unit
-                        }
-                    },
+                    onSelect = state::tapCell,
                 )
+                FeedbackPopup(state, Modifier.align(Alignment.BottomCenter).widthIn(max = size))
             }
+            if (task is Task.Fill && !state.solved) TutorialPad(board.puzzle.size, state::digit)
         }
-
-        // "Not quite" messages sit right under the board, next to where the player is acting.
-        val wrong = feedback as? Feedback.Wrong
-        if (wrong != null && !solvedNow) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
-                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            ) {
-                Text(
-                    wrong.message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-        }
-
-        if (task is Task.Fill && !solvedNow && board != null) {
-            TutorialPad(board!!.puzzle.size) { d ->
-                val g = board!!
-                val selected = g.selected
-                feedback = when {
-                    selected == null -> Feedback.Wrong("First tap an empty cell on the board.")
-                    selected != task.cell -> Feedback.Wrong("A ${task.digit} can't go there. Try a different cell.")
-                    d != task.digit -> Feedback.Wrong("$d doesn't fit in this cell. Check its row, column and region.")
-                    else -> {
-                        board = reveal(g, task)
-                        correct = setOf(task.cell)
-                        solve(step.success)
-                        feedback
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
-private fun reveal(g: GameState, task: Task.Fill): GameState {
-    val values = g.values.toMutableList().also { it[task.cell] = task.digit }
-    return g.copy(values = values, selected = task.cell)
-}
-
+/** Feedback that pops up over the board and goes away after 3 seconds or when tapped. */
 @Composable
-private fun InstructionsCard(text: String, open: Boolean, onToggle: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp,
-        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().animateContentSize(),
+private fun FeedbackPopup(state: StepState, modifier: Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    val feedback = state.feedback
+    LaunchedEffect(state.feedbackSeq) {
+        if (state.feedbackSeq == 0) return@LaunchedEffect
+        visible = true
+        kotlinx.coroutines.delay(3_000)
+        visible = false
+    }
+    AnimatedVisibility(
+        visible = visible && feedback != null,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 2 },
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = modifier.padding(12.dp),
     ) {
-        Column {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClick = onToggle)
-                    .semantics { contentDescription = if (open) "Hide instructions" else "Show instructions" }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.primary)
+        val right = feedback is Feedback.Right
+        Surface(
+            onClick = { visible = false },
+            shape = RoundedCornerShape(16.dp),
+            color = if (right) Success else MaterialTheme.colorScheme.error,
+            contentColor = Color.White,
+            shadowElevation = 6.dp,
+            modifier = Modifier.semantics { contentDescription = "Feedback, tap to close" },
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (right) Icons.Filled.CheckCircle else Icons.Outlined.Info, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Instructions", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(
-                    if (open) "Hide" else "Show",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
-            }
-            AnimatedVisibility(open) {
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(if (right) "Correct!" else "Not quite", fontWeight = FontWeight.Bold)
                     Text(
-                        text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        lineHeight = 24.sp,
-                        modifier = Modifier.padding(14.dp),
+                        when (feedback) {
+                            is Feedback.Right -> feedback.message
+                            is Feedback.Wrong -> feedback.message
+                            null -> ""
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
@@ -534,41 +507,86 @@ private fun InstructionsCard(text: String, open: Boolean, onToggle: () -> Unit) 
     }
 }
 
+/**
+ * The step card: what to do now and how it went, with the lesson text folding out underneath.
+ * Steps without a task show only the (collapsible) explanation.
+ */
 @Composable
-private fun TaskBanner(task: Task, feedback: Feedback?, solved: Boolean, onShowMe: () -> Unit) {
+private fun StepCard(
+    text: String,
+    task: Task?,
+    solved: Boolean,
+    open: Boolean,
+    onToggle: () -> Unit,
+    maxTextHeight: androidx.compose.ui.unit.Dp,
+) {
     val scheme = MaterialTheme.colorScheme
-    val (bg, fg) = when {
+    val (bg, accent) = when {
+        task == null -> scheme.surface to scheme.primary
         solved -> Success.copy(alpha = 0.15f) to Success
         else -> scheme.secondaryContainer to scheme.onSecondaryContainer
     }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = bg,
-        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+        shadowElevation = if (task == null) 1.dp else 0.dp,
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().animateContentSize(),
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (solved) Icons.Filled.CheckCircle else Icons.Outlined.TouchApp, null, tint = fg)
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .semantics { contentDescription = if (open) "Hide explanation" else "Show explanation" }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    when {
+                        task == null -> Icons.Outlined.Info
+                        solved -> Icons.Filled.CheckCircle
+                        else -> Icons.Outlined.TouchApp
+                    },
+                    null,
+                    tint = accent,
+                )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
+                    if (task == null) {
+                        Text("Explanation", style = MaterialTheme.typography.titleSmall)
+                    } else {
+                        Text(
+                            if (solved) "Done!" else "Your turn",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent,
+                        )
+                        Text(task.prompt, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
                     Text(
-                        if (solved) "Done!" else "Your turn",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = fg,
+                        if (open) "Hide" else if (task == null) "Show" else "Explain",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
                     )
-                    Text(task.prompt, style = MaterialTheme.typography.titleSmall)
                 }
             }
-            if (feedback is Feedback.Right) {
-                Spacer(Modifier.height(6.dp))
-                Text(feedback.message, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
-            }
-            if (!solved) {
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = onShowMe, modifier = Modifier.heightIn(min = 48.dp)) { Text("Show me the answer") }
-            } else {
-                Spacer(Modifier.height(4.dp))
-                Text("Tap Next to continue.", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+            AnimatedVisibility(open) {
+                Column {
+                    HorizontalDivider(color = scheme.outlineVariant)
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        lineHeight = 23.sp,
+                        modifier = Modifier
+                            .heightIn(max = maxTextHeight)
+                            .verticalScroll(rememberScrollState())
+                            .padding(14.dp),
+                    )
+                }
             }
         }
     }
@@ -587,7 +605,7 @@ private fun TutorialPad(size: Int, onDigit: (Int) -> Unit) {
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surface,
                         shadowElevation = 1.dp,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text("$d", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -601,68 +619,45 @@ private fun TutorialPad(size: Int, onDigit: (Int) -> Unit) {
 
 @Composable
 private fun LessonNavigation(
-    step: Int,
-    count: Int,
+    canGoBack: Boolean,
+    showMe: (() -> Unit)?,
     canGoNext: Boolean,
-    isLast: Boolean,
-    isLastLesson: Boolean,
+    nextLabel: String,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp)) {
-            // Step indicator: one dot per step, the current one wider.
-            Row(
-                Modifier.fillMaxWidth().semantics { contentDescription = "Step ${step + 1} of $count" },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onBack,
+                enabled = canGoBack,
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
             ) {
-                for (i in 0 until count) {
-                    Box(
-                        Modifier
-                            .padding(horizontal = 3.dp)
-                            .height(8.dp)
-                            .width(if (i == step) 22.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (i <= step) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
-                            )
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text("${step + 1}/$count", style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Back", maxLines = 1)
             }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(
-                    onClick = onBack,
-                    enabled = step > 0,
+            if (showMe != null) {
+                TextButton(
+                    onClick = showMe,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Back")
-                }
-                Button(
-                    onClick = onNext,
-                    enabled = canGoNext,
-                    modifier = Modifier.weight(1.4f).heightIn(min = 52.dp),
-                ) {
-                    Text(
-                        when {
-                            !canGoNext -> "Solve to continue"
-                            isLast && isLastLesson -> "Finish course"
-                            isLast -> "Next lesson"
-                            else -> "Next"
-                        },
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                    )
-                    if (canGoNext) {
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null)
-                    }
-                }
+                ) { Text("Show me", maxLines = 1) }
+            }
+            Button(
+                onClick = onNext,
+                enabled = canGoNext,
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.weight(1.3f).heightIn(min = 52.dp),
+            ) {
+                Text(nextLabel, maxLines = 1, textAlign = TextAlign.Center)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(20.dp))
             }
         }
     }
