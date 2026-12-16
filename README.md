@@ -18,6 +18,7 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 - **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
+- **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips). Each lesson ends in a small task with instant feedback and a "Show me" button. You can leave at any time and continue later, or go back to any lesson you've reached.
 - **In-app updates** (Settings → Check for updates): downloads the latest GitHub release APK and opens the system installer. This is the only time the app goes online.
 
 ## Project layout

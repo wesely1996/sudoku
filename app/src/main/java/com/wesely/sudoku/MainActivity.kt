@@ -30,6 +30,8 @@ import com.wesely.sudoku.ui.HomeScreen
 import com.wesely.sudoku.ui.LevelsScreen
 import com.wesely.sudoku.ui.SettingsScreen
 import com.wesely.sudoku.ui.StatsScreen
+import com.wesely.sudoku.ui.LessonScreen
+import com.wesely.sudoku.ui.TutorialHomeScreen
 import com.wesely.sudoku.ui.theme.SudokuTheme
 import com.wesely.sudoku.ui.theme.isDarkScheme
 
@@ -75,6 +77,7 @@ private fun AppNavigation(app: SudokuApp) {
                 onPlayLevel = { v, d, i -> nav.playLevel(v, d, i) },
                 onDaily = { nav.navigate("game/daily") },
                 onLevels = { v -> nav.navigate("levels/${v.id}") },
+                onHowToPlay = { v -> nav.navigate("tutorial/${v.id}") },
                 onStats = { nav.navigate("stats") },
                 onSettings = { nav.navigate("settings") },
             )
@@ -82,6 +85,32 @@ private fun AppNavigation(app: SudokuApp) {
         composable("levels/{variant}") { entry ->
             val v = Variant.fromId(entry.arguments?.getString("variant"))
             LevelsScreen(app, v, onBack = { nav.popBackStack() }, onPlayLevel = { variant, d, i -> nav.playLevel(variant, d, i) })
+        }
+        composable("tutorial/{variant}") { entry ->
+            val v = Variant.fromId(entry.arguments?.getString("variant"))
+            TutorialHomeScreen(
+                app, v,
+                onBack = { nav.popBackStack() },
+                onOpenLesson = { i -> nav.navigate("lesson/${v.id}/$i") },
+            )
+        }
+        composable(
+            "lesson/{variant}/{index}",
+            arguments = listOf(
+                navArgument("variant") { type = NavType.StringType },
+                navArgument("index") { type = NavType.IntType },
+            ),
+        ) { entry ->
+            val v = Variant.fromId(entry.arguments?.getString("variant"))
+            val index = entry.arguments!!.getInt("index")
+            LessonScreen(
+                app, v, index,
+                // Leaving goes back to the lesson list; progress is already saved.
+                onExit = { nav.popBackStack("tutorial/{variant}", inclusive = false) },
+                onOpenLesson = { i ->
+                    nav.navigate("lesson/${v.id}/$i") { popUpTo("tutorial/{variant}") }
+                },
+            )
         }
         composable("stats") {
             StatsScreen(app, Variant.fromId(settings.variant), onBack = { nav.popBackStack() })

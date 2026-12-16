@@ -21,6 +21,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
@@ -64,6 +67,7 @@ fun HomeScreen(
     onPlayLevel: (Variant, Difficulty, Int) -> Unit,
     onDaily: () -> Unit,
     onLevels: (Variant) -> Unit,
+    onHowToPlay: (Variant) -> Unit,
     onStats: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -141,6 +145,21 @@ fun HomeScreen(
 
             Spacer(Modifier.height(20.dp))
             VariantSelector(variant) { v -> store.updateSettings { it.copy(variant = v.id) } }
+            Spacer(Modifier.height(8.dp))
+            val tutorial by store.tutorial.collectAsStateWithLifecycle()
+            val course = tutorial[variant.id]
+            FilledTonalButton(
+                onClick = { onHowToPlay(variant) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Icon(Icons.Outlined.School, null)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (course == null) "How to play ${variant.displayName}" else "How to play · continue lesson ${course.lesson + 1}",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
             Spacer(Modifier.height(12.dp))
             // Continue
             saved?.let { s ->

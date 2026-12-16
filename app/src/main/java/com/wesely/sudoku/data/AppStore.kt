@@ -74,6 +74,19 @@ class AppStore(context: Context) {
     private val _dailyPicks = MutableStateFlow(read("daily_picks", MapSerializer(String.serializer(), String.serializer()), emptyMap()))
     val dailyPicks: StateFlow<Map<String, String>> = _dailyPicks.asStateFlow()
 
+    /** Variant id -> tutorial progress. */
+    private val tutorialSer = MapSerializer(String.serializer(), TutorialProgress.serializer())
+    private val _tutorial = MutableStateFlow(read("tutorial", tutorialSer, emptyMap()))
+    val tutorial: StateFlow<Map<String, TutorialProgress>> = _tutorial.asStateFlow()
+
+    fun tutorialProgress(v: Variant): TutorialProgress = _tutorial.value[v.id] ?: TutorialProgress()
+
+    fun saveTutorial(v: Variant, progress: TutorialProgress) {
+        val map = _tutorial.value + (v.id to progress)
+        _tutorial.value = map
+        write("tutorial", tutorialSer, map)
+    }
+
     private val _savedDaily = MutableStateFlow(read("saved_daily", SavedGame.serializer().nullable, null))
     val savedDaily: StateFlow<SavedGame?> = _savedDaily.asStateFlow()
 

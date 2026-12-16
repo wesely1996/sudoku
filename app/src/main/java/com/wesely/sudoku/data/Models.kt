@@ -53,6 +53,18 @@ data class CategoryStats(
 @Serializable
 enum class GameKind { LEVEL, DAILY }
 
+/** Where the player is in a variant's "How to play" course. */
+@Serializable
+data class TutorialProgress(
+    /** Lesson and step to continue from. */
+    val lesson: Int = 0,
+    val step: Int = 0,
+    val completed: Set<Int> = emptySet(),
+) {
+    /** Lessons up to this index can be opened; later ones unlock as you go. */
+    val unlockedUpTo: Int get() = maxOf(lesson, (completed.maxOrNull() ?: -1) + 1)
+}
+
 @Serializable
 data class SavedGame(
     val kind: GameKind,

@@ -25,6 +25,15 @@ class PuzzleRepository(private val assets: AssetManager) {
 
     fun pack(v: Variant, d: Difficulty): List<Puzzle> = lines(v, d).map { Puzzle.parse(v, it) }
 
+    /** A pack whose puzzles are parsed only when read. */
+    fun lazyPack(v: Variant, d: Difficulty): List<Puzzle> {
+        val lines = lines(v, d)
+        return object : AbstractList<Puzzle>() {
+            override val size = lines.size
+            override fun get(index: Int) = Puzzle.parse(v, lines[index])
+        }
+    }
+
     /** The daily challenge of [date] for the given variant and difficulty. */
     fun daily(date: LocalDate, pick: Daily.Pick): Puzzle {
         val lines = lines(pick.variant, pick.difficulty)
