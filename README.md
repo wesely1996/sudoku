@@ -2,6 +2,10 @@
 
 A free, simple and fully offline Sudoku game for Android. No ads, no accounts, no tracking.
 
+- **Requirements:** Android 8.0 (API 26) or newer.
+- **Install:** download `sudoku-X.Y.Z.apk` from the [latest release](https://github.com/wesely1996/sudoku/releases/latest) and open it on your phone. Android asks once to allow installing apps from that source. After that, the app can update itself (Settings → Check for updates).
+- **How it works inside:** [docs/FLOWS.md](docs/FLOWS.md) has diagrams of every screen flow and state machine.
+
 ## Features
 
 - **4 variants**, picked with `<  CLASSIC  >` on the home screen:
@@ -13,30 +17,57 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 - **Daily challenge**: one new puzzle each day, chosen offline. Its variant and difficulty follow how you play: what you play most comes up most often, then the neighbouring difficulties. A variant you haven't played only comes up as Easy or Medium. Today's pick is fixed once chosen. Tracks a day streak.
 - **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ under 5 minutes. Mistakes always count, even when "Show mistakes" is off.
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
-- **Daily runs count toward their difficulty too**: a daily win shows up in the statistics and star totals of its difficulty as well as in Overall and Daily.
+- **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
 - **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
-- **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips). Each lesson ends in a small task with instant feedback and a "Show me" button. You can leave at any time and continue later, or go back to any lesson you've reached.
+- **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips).
+  - Each step fits on one screen without scrolling, with a collapsible explanation.
+  - Tasks give feedback in a popup that closes after 3 seconds or on tap. "Show me" reveals the answer.
+  - You can leave at any time and continue later, or go back to any lesson you've reached.
 - **In-app updates** (Settings → Check for updates): downloads the latest GitHub release APK and opens the system installer. This is the only time the app goes online.
+
+## Privacy and data
+
+Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games and tutorial progress. Nothing is sent anywhere. The app's only network request is the update check you start yourself, which reads this repository's latest GitHub release. Uninstalling the app deletes all of its data. [docs/FLOWS.md §9](docs/FLOWS.md#9-persisted-state) lists the stored keys.
 
 ## Project layout
 
 | Path | What |
 | --- | --- |
-| `app/` | Android app (Kotlin, Jetpack Compose) |
+| `app/src/main/java/com/wesely/sudoku/core/` | Game logic in plain Kotlin: puzzles, variants, game state, daily, stars, tutorial content |
+| `app/src/main/java/com/wesely/sudoku/data/` | Local storage (`AppStore`) and puzzle pack loading |
+| `app/src/main/java/com/wesely/sudoku/ui/` | Jetpack Compose screens |
+| `app/src/main/java/com/wesely/sudoku/update/` | The user-triggered in-app updater |
+| `app/src/test/` | Unit tests (packs, game logic, daily, stars, tutorial) |
 | `app/src/main/assets/puzzles/<variant>/` | Bundled puzzle packs, one file per difficulty |
 | `tools/generate_puzzles.py` | Generates the Classic packs (`python3 tools/generate_puzzles.py`) |
 | `tools/VariantGenerator.java` | Generates the Jigsaw, Killer and Diagonal X packs (`java tools/VariantGenerator.java`) |
 | `branding/logo.png` | Source logo; launcher icons are derived from it |
 | `.github/workflows/android.yml` | CI/CD |
+| `docs/FLOWS.md` | Screen flows, state machines, stored data, release pipeline |
+| `CLAUDE.md` | Conventions for working on the code |
 
-## Build
+## Build and test
+
+You need JDK 17+ and the Android SDK (compileSdk 35); put `sdk.dir=…` in `local.properties`.
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest assembleDebug   # unit tests + dev APK
+./gradlew assembleRelease                   # minified release APK
 ```
+
+The unit tests check:
+- **Puzzle packs:** every pack in every variant (1000 valid, unique puzzles per difficulty, cage sums, irregular Jigsaw regions).
+- **Game logic:** gameplay and the star rules.
+- **Weekly locks:** levels lock for 7 days after an attempt.
+- **Daily challenge:** it's deterministic, valid and weighted by how you play.
+- **How to play:** every task can be deduced with the technique it teaches.
+
+## Contributing
+
+`main` is protected by convention: every change goes on a feature branch, into a pull request, and is merged with **squash and merge**; delete the branch afterwards. Merging to `main` publishes a release automatically (see below). To release a new minor version, bump `VERSION_MINOR` in `version.properties` in that pull request.
 
 ## CI/CD
 
