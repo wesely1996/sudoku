@@ -394,9 +394,7 @@ fun LessonScreen(
                         if (current < s.lastIndex) {
                             step = current + 1
                         } else {
-                            val p = store.tutorialProgress(variant)
-                            val next = (index + 1).coerceAtMost(lessons.lastIndex)
-                            store.saveTutorial(variant, p.copy(lesson = next, step = 0, completed = p.completed + index))
+                            store.saveTutorial(variant, store.tutorialProgress(variant).complete(index, lessons.lastIndex))
                             if (index < lessons.lastIndex) onOpenLesson(index + 1) else onExit()
                         }
                     },
@@ -410,8 +408,7 @@ fun LessonScreen(
         }
         // Remember where the player is, so leaving at any moment resumes here.
         LaunchedEffect(current) {
-            val p = store.tutorialProgress(variant)
-            store.saveTutorial(variant, p.copy(lesson = index, step = current))
+            store.saveTutorial(variant, store.tutorialProgress(variant).visit(index, current))
         }
         StepContent(state, Modifier.padding(padding))
     }

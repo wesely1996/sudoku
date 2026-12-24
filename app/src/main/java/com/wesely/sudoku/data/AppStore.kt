@@ -187,7 +187,8 @@ class AppStore(context: Context) {
         val today = (date ?: LocalDate.now()).toString()
         val previousBest: Long?
         if (kind == GameKind.DAILY) {
-            previousBest = statsFor(v, StatsCategory.DAILY).bestTimeMs
+            // Compare with earlier dailies of the same variant and difficulty only.
+            previousBest = bestDailyTime(_daily.value - today, Daily.Pick(v, d), ::pickOn)
             val map = _daily.value + (today to timeMs)
             _daily.value = map
             write("daily", dailySer, map)
@@ -269,5 +270,10 @@ class AppStore(context: Context) {
 
     companion object {
         const val DAILY_KEY = "daily"
+
+        /** Fastest daily of [daily] (date -> time) whose variant and difficulty were [pick]. */
+        fun bestDailyTime(daily: Map<String, Long>, pick: Daily.Pick, pickOn: (LocalDate) -> Daily.Pick): Long? =
+            daily.filterKeys { date -> runCatching { pickOn(LocalDate.parse(date)) == pick }.getOrDefault(false) }
+                .values.minOrNull()
     }
 }

@@ -35,7 +35,7 @@ class CoreTest {
             val seen = HashSet<String>()
             for (d in Difficulty.entries) {
                 val puzzles = pack(v, d)
-                assertEquals("$v $d", 1000, puzzles.size)
+                assertEquals("$v $d", com.wesely.sudoku.data.PuzzleRepository.PACK_SIZE, puzzles.size)
                 for (p in puzzles) {
                     assertConsistent(p)
                     val id = p.givens.joinToString("") + p.regions.joinToString("") + (p.cageOf?.joinToString("") ?: "")

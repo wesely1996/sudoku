@@ -86,10 +86,15 @@ stateDiagram-v2
 
 - **Timer:** `elapsed = accumulated + (now − runningSince)`, using `SystemClock.elapsedRealtime`. It runs only
   while the screen is in the foreground, the player hasn't paused, and the game isn't won. The board is hidden while paused.
-- **Saving:** `AppStore.saveGame` runs after every move, on pause, when the app goes to the background and
-  when the view model is cleared. A won game isn't saved; its slot is cleared instead.
+- **Saving:** `AppStore.saveGame` runs after every change to saved progress (values, notes, hints, mistakes;
+  checked with `GameState.sameProgress`, so selecting a cell or toggling notes mode doesn't write), on pause, when
+  the app goes to the background and when the view model is cleared. A won game isn't saved; its slot is cleared instead.
 - **Won:** `AppStore.recordWin` updates stars, progress or the daily record, and the statistics (see §6), then
-  the win dialog shows time, stars, best time, mistakes and hints.
+  the win dialog shows time, stars, best time, mistakes and hints. A daily's best time is compared only with
+  earlier dailies of the same variant and difficulty (`AppStore.bestDailyTime`).
+- **Screen readers:** an invisible node per cell over the board canvas describes the cell (`cellDescription`) and
+  offers TalkBack a "Select" action; the nodes don't handle touches. While paused the board is hidden from screen
+  readers too.
 
 ---
 
@@ -230,6 +235,10 @@ stateDiagram-v2
 
 A lesson can be opened when its index ≤ `unlockedUpTo`, which is the higher of the saved lesson and the last
 completed lesson + 1. A completed lesson can be stepped through without solving its tasks again.
+
+The continue point only moves forward (`TutorialProgress.visit` and `complete`). Reviewing or finishing an
+earlier lesson leaves "Continue" on the furthest lesson reached. Once every lesson is done, Home's button reads
+"How to play … · review".
 
 ### One step
 

@@ -2,7 +2,15 @@ package com.wesely.sudoku.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,10 +52,10 @@ fun SudokuBoard(
     val colors = LocalBoardColors.current
     val measurer = rememberTextMeasurer(cacheSize = 96)
     val n = game.puzzle.size
+    Box(modifier.fillMaxWidth().aspectRatio(1f)) {
     Canvas(
-        modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
+        Modifier
+            .matchParentSize()
             // Keeps tinted corner cells and region lines inside the rounded frame.
             .clip(RoundedCornerShape(percent = CORNER_PERCENT))
             .pointerInput(n) {
@@ -61,6 +69,47 @@ fun SudokuBoard(
     ) {
         drawBoard(game, settings, colors, measurer, highlight, correct)
     }
+    // Screen readers can't see inside the canvas: one invisible node per cell describes it and
+    // lets TalkBack select it. These nodes handle no touches, so taps still reach the canvas.
+    Column(Modifier.matchParentSize()) {
+        for (r in 0 until n) {
+            Row(Modifier.weight(1f).fillMaxWidth()) {
+                for (c in 0 until n) {
+                    val i = r * n + c
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics {
+                                contentDescription = cellDescription(game, i, settings.showMistakes)
+                                selected = game.selected == i
+                                onClick(label = "Select") { onSelect(i); true }
+                            }
+                    )
+                }
+            }
+        }
+    }
+    }
+}
+
+/** What a screen reader says for cell [i], e.g. "Row 3, column 5: 7, given" or "Row 1, column 2: empty, notes 1, 4". */
+fun cellDescription(game: GameState, i: Int, showMistakes: Boolean): String {
+    val p = game.puzzle
+    val v = game.values[i]
+    val parts = mutableListOf<String>()
+    parts += "Row ${p.row(i) + 1}, column ${p.col(i) + 1}: " + if (v == 0) "empty" else "$v"
+    when {
+        v != 0 && game.isGiven(i) -> parts += "given"
+        v != 0 && i in game.hinted -> parts += "hint"
+        v != 0 && showMistakes && game.isWrong(i) -> parts += "wrong"
+    }
+    if (v == 0 && game.notes[i] != 0) {
+        parts += "notes " + (1..p.size).filter { game.hasNote(i, it) }.joinToString(", ")
+    }
+    p.cageOf?.let { cages -> parts += "cage sum ${p.cageSums[cages[i]]}" }
+    if (p.onDiagonal(i)) parts += "on a diagonal"
+    return parts.joinToString(", ")
 }
 
 private fun DrawScope.drawBoard(

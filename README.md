@@ -22,6 +22,7 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
 - **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
+- **Screen readers**: TalkBack reads every cell (position, number or notes, given/hint/wrong, cage sum, diagonal) and can select it.
 - **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips).
   - Each step fits on one screen without scrolling, with a collapsible explanation.
   - Tasks give feedback in a popup that closes after 3 seconds or on tap. "Show me" reveals the answer.

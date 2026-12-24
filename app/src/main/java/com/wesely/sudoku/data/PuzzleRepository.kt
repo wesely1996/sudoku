@@ -10,6 +10,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Loads the bundled puzzle packs (1000 puzzles per variant and difficulty) from assets. */
 class PuzzleRepository(private val assets: AssetManager) {
+    companion object {
+        const val PACK_SIZE = 1000
+    }
+
     private val packs = ConcurrentHashMap<Pair<Variant, Difficulty>, List<String>>()
 
     /** Raw pack lines; a line is parsed only when its puzzle is played. */
@@ -19,7 +23,12 @@ class PuzzleRepository(private val assets: AssetManager) {
         }
     }
 
-    fun count(v: Variant, d: Difficulty): Int = lines(v, d).size
+    /**
+     * Number of levels in a pack. Every pack has exactly [PACK_SIZE] puzzles (checked by the unit
+     * tests), so screens can ask for it while drawing without reading the asset files.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun count(v: Variant, d: Difficulty): Int = PACK_SIZE
 
     fun level(v: Variant, d: Difficulty, index: Int): Puzzle = Puzzle.parse(v, lines(v, d)[index])
 

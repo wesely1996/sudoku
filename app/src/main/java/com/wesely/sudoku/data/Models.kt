@@ -63,6 +63,26 @@ data class TutorialProgress(
 ) {
     /** Lessons up to this index can be opened; later ones unlock as you go. */
     val unlockedUpTo: Int get() = maxOf(lesson, (completed.maxOrNull() ?: -1) + 1)
+
+    /**
+     * The player is on [step] of lesson [index]. Only the furthest lesson moves the continue
+     * point: reviewing an earlier lesson leaves "Continue" where it was.
+     */
+    fun visit(index: Int, step: Int): TutorialProgress = when {
+        index > lesson -> copy(lesson = index, step = step)
+        index == lesson -> copy(step = step)
+        else -> this
+    }
+
+    /** Lesson [index] was finished; the continue point moves on only if it isn't already further. */
+    fun complete(index: Int, lastLesson: Int): TutorialProgress {
+        val next = (index + 1).coerceAtMost(lastLesson)
+        return if (next > lesson) {
+            copy(lesson = next, step = 0, completed = completed + index)
+        } else {
+            copy(completed = completed + index)
+        }
+    }
 }
 
 @Serializable

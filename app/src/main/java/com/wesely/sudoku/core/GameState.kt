@@ -31,6 +31,10 @@ data class GameState(
 
     fun hasNote(i: Int, d: Int) = notes[i] shr (d - 1) and 1 == 1
 
+    /** True when [other] has the same saved progress (selection and notes mode are not saved). */
+    fun sameProgress(other: GameState) = values == other.values && notes == other.notes &&
+        hinted == other.hinted && mistakes == other.mistakes && hints == other.hints
+
     private fun snapshot() = Snapshot(values, notes, hinted)
     private fun pushed() = (history + snapshot()).takeLast(MAX_HISTORY)
 

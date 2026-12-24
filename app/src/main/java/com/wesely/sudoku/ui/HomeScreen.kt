@@ -156,7 +156,11 @@ fun HomeScreen(
                 Icon(Icons.Outlined.School, null)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (course == null) "How to play ${variant.displayName}" else "How to play · continue lesson ${course.lesson + 1}",
+                    when {
+                        course == null -> "How to play ${variant.displayName}"
+                        course.completed.size >= lessonsFor(app, variant).size -> "How to play ${variant.displayName} · review"
+                        else -> "How to play · continue lesson ${course.lesson + 1}"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
