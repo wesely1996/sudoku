@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
@@ -179,7 +180,12 @@ fun GameScreen(
                 InfoRow(u, settings)
                 Spacer(Modifier.height(8.dp))
                 Box {
-                    SudokuBoard(u.game, settings, vm::select, Modifier.alpha(if (u.paused) 0f else 1f))
+                    SudokuBoard(
+                        u.game, settings, vm::select,
+                        // While paused the board is hidden, from screen readers too.
+                        Modifier.alpha(if (u.paused) 0f else 1f)
+                            .then(if (u.paused) Modifier.clearAndSetSemantics { } else Modifier),
+                    )
                     if (u.paused) PausedOverlay(Modifier.matchParentSize(), vm::togglePause)
                 }
                 Spacer(Modifier.heightIn(min = 16.dp).weight(1f))
@@ -360,7 +366,15 @@ private fun WinDialog(u: GameUi, onHome: () -> Unit, onNext: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 if (!win.isNewBest && win.bestTimeMs != null) {
-                    Text("Best: ${formatTime(win.bestTimeMs)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (u.kind == GameKind.DAILY) {
+                            "Best ${u.variant.displayName} ${u.difficulty.label} daily: ${formatTime(win.bestTimeMs)}"
+                        } else {
+                            "Best: ${formatTime(win.bestTimeMs)}"
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 Text(
                     "Mistakes: ${win.mistakes}  ·  Hints: ${win.hints}",

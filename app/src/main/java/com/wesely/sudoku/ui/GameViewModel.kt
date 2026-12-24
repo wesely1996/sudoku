@@ -152,7 +152,11 @@ class GameViewModel(
         val game = transform(ui.game)
         if (game == ui.game) return
         _ui.value = ui.copy(game = game)
-        if (game.isSolved) finish() else save()
+        when {
+            game.isSolved -> finish()
+            // Selecting a cell or toggling notes mode isn't saved, so don't write for it.
+            !game.sameProgress(ui.game) -> save()
+        }
     }
 
     fun select(i: Int) = act { it.select(i) }
