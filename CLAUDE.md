@@ -2,6 +2,8 @@
 
 Free, simple, **fully offline** Sudoku app for Android (Kotlin + Jetpack Compose).
 
+`docs/FLOWS.md` has a diagram of every screen flow and state machine (navigation, game session, cell input, level lifecycle, daily, statistics, tutorial, updater), plus the stored data and the release pipeline. Read it before changing a flow, and update it in the same pull request.
+
 ## Git workflow (always follow)
 
 - `main` is the default branch. Never commit or push to `main` directly.
@@ -16,7 +18,7 @@ Free, simple, **fully offline** Sudoku app for Android (Kotlin + Jetpack Compose
 ./gradlew assembleRelease                   # minified release APK
 ```
 
-You need an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), which is git-ignored. Run the unit tests before opening a PR.
+You need JDK 17+ and an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), which is git-ignored. Run the unit tests before opening a PR. A pull request that changes behaviour also updates `README.md` (user-facing features) and `docs/FLOWS.md` (flows and stored data).
 
 ## Project layout
 
@@ -31,6 +33,7 @@ You need an Android SDK (compileSdk 35) in `local.properties` (`sdk.dir=...`), w
   - `killer`: `puzzle,solution,cages,sums` (cage index per cell in base 62, sums separated by `.`)
 - `tools/generate_puzzles.py` makes the Classic packs. `tools/VariantGenerator.java` (`java tools/VariantGenerator.java`, JDK 17+) makes the Jigsaw, Killer and Diagonal X packs. Both are deterministic. Every puzzle must have a unique solution. Packs are sorted from easiest to hardest.
 - Don't regenerate or reorder existing packs: progress, stars and attempts are stored by level index.
+- `docs/FLOWS.md`: flows, state machines, persisted keys and CI/CD as Mermaid diagrams.
 - `branding/logo.png`: source logo. Launcher icons and `logo_full`/`logo_emblem` drawables are derived from it.
 
 ## Rules for the app
