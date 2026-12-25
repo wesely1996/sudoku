@@ -41,10 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wesely.sudoku.Distribution
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.data.Settings
 import com.wesely.sudoku.data.ThemeMode
-import com.wesely.sudoku.update.UpdateState
 import kotlinx.coroutines.launch
 
 @Composable
@@ -66,7 +66,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 520.dp)) {
-                Section("Appearance") {
+                SettingsSection("Appearance") {
                     Text("Theme", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         ThemeMode.entries.forEachIndexed { i, mode ->
@@ -80,7 +80,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                         }
                     }
                 }
-                Section("Gameplay") {
+                SettingsSection("Gameplay") {
                     Toggle("Show mistakes", "Mark wrong numbers in red (mistakes always count for stars)", settings.showMistakes) { v ->
                         update { it.copy(showMistakes = v) }
                     }
@@ -96,14 +96,13 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                     Toggle("Show timer", null, settings.showTimer) { v -> update { it.copy(showTimer = v) } }
                     Toggle("Keep screen on", "While playing", settings.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
                 }
-                Section("Updates") { UpdateSection(app) }
-                Section("Data") {
+                Distribution.SettingsSections(app)
+                SettingsSection("Data") {
                     OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Reset statistics")
                     }
                     Text(
-                        "Everything is stored on this device. The game works fully offline — " +
-                            "the internet is only used when you check for updates.",
+                        Distribution.DATA_NOTE,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 10.dp),
@@ -128,7 +127,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+internal fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Text(
         title,
         style = MaterialTheme.typography.labelLarge,
@@ -155,59 +154,5 @@ private fun Toggle(title: String, subtitle: String?, checked: Boolean, onChange:
             }
         }
         Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Composable
-private fun UpdateSection(app: SudokuApp) {
-    val updates = app.updates
-    val state by updates.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.SystemUpdate, null)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Version ${updates.currentVersion}", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                when (val s = state) {
-                    UpdateState.Idle -> "Tap to look for a newer version"
-                    UpdateState.Checking -> "Checking…"
-                    UpdateState.UpToDate -> "You have the latest version"
-                    is UpdateState.Available -> "Version ${s.info.version} is available"
-                    is UpdateState.Downloading -> "Downloading ${s.info.version}… ${(s.progress * 100).toInt()}%"
-                    is UpdateState.ReadyToInstall -> "Version ${s.info.version} downloaded"
-                    is UpdateState.Failed -> s.message
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (state is UpdateState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-    when (val s = state) {
-        UpdateState.Checking -> Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-            CircularProgressIndicator(Modifier.size(28.dp))
-        }
-        is UpdateState.Downloading -> LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
-        is UpdateState.Available -> {
-            if (s.info.notes.isNotBlank()) {
-                HorizontalDivider()
-                Text(
-                    s.info.notes.take(600),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-            }
-            Button(onClick = { scope.launch { updates.download(s.info) } }, modifier = Modifier.fillMaxWidth()) {
-                Text("Download and install")
-            }
-        }
-        is UpdateState.ReadyToInstall -> Button(onClick = { updates.install(s.file) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Install")
-        }
-        else -> OutlinedButton(onClick = { scope.launch { updates.check() } }, modifier = Modifier.fillMaxWidth()) {
-            Text("Check for updates")
-        }
     }
 }

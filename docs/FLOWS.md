@@ -12,7 +12,7 @@ Update this file whenever you change a flow.
 5. [Daily challenge](#5-daily-challenge)
 6. [Statistics, stars and progress](#6-statistics-stars-and-progress)
 7. [How to play (tutorial)](#7-how-to-play-tutorial)
-8. [In-app update](#8-in-app-update)
+8. [In-app update (github build)](#8-in-app-update-github-build)
 9. [Persisted state](#9-persisted-state)
 10. [CI/CD and releases](#10-cicd-and-releases)
 
@@ -55,6 +55,7 @@ flowchart TD
 ```
 
 Locked levels can't be opened from the grid; tapping one shows a toast with the day it unlocks.
+
 
 ---
 
@@ -259,10 +260,10 @@ stateDiagram-v2
 
 ---
 
-## 8. In-app update
+## 8. In-app update (github build)
 
-`update/UpdateManager.kt`, Settings → Updates. This is the app's only network access, and it starts only
-when the player asks.
+`app/src/github/…/update/UpdateManager.kt`, Settings → Updates. Only the github flavor has it; the play build is
+updated by Google Play. This is the github build's only network access, and it starts only when the player asks.
 
 ```mermaid
 stateDiagram-v2
@@ -314,16 +315,21 @@ The models must stay backward compatible: add new fields with defaults, and neve
 ```mermaid
 flowchart TD
     Push["git push"] --> Branch{"branch?"}
-    Branch -- "feature branch" --> Dev["Dev build<br/>unit tests → assembleDebug"]
-    Dev --> DevArt["artifact sudoku-dev-X.Y.N-dev<br/>(.dev app id) · kept 7 days"]
-    Branch -- "main (squash-merged PR)" --> Rel["Release build<br/>unit tests"]
+    Branch -- "feature branch" --> Dev["Dev build<br/>unit tests (both flavors)<br/>→ assembleGithubDebug, assemblePlayDebug"]
+    Dev --> DevArt["artifact sudoku-dev-X.Y.N-dev<br/>-dev.apk (github) + -play-dev.apk<br/>(.dev app id) · kept 7 days"]
+    Branch -- "main (squash-merged PR)" --> Rel["Release build<br/>unit tests (both flavors)"]
     Rel --> Ver["version = MAJOR.MINOR from version.properties<br/>+ PATCH = latest vMAJOR.MINOR.* release + 1 (or 0)"]
     Ver --> Sign{"SIGNING_* secrets set?"}
-    Sign -- yes --> Key["sign with the release key"]
-    Sign -- no --> Debug["sign with keystore/debug.keystore<br/>(warning)"]
-    Key & Debug --> Build["assembleRelease (minified)"]
-    Build --> Publish["artifact sudoku-release-X.Y.Z (90 days)<br/>GitHub Release vX.Y.Z with the APK"]
-    Publish --> Prune["keep newest 3 releases (tags deleted)<br/>and newest 3 release artifacts"]
+    Sign -- yes --> Key["github APK: release key"]
+    Sign -- no --> Debug["github APK: keystore/debug.keystore<br/>(warning)"]
+    Key & Debug --> PlayKey{"PLAY_UPLOAD_* secrets set?"}
+    PlayKey -- yes --> Both["assembleGithubRelease + bundlePlayRelease"]
+    PlayKey -- no --> Apk["assembleGithubRelease only<br/>(warning)"]
+    Both & Apk --> Publish["artifact sudoku-release-X.Y.Z (90 days):<br/>APK (+ Play .aab and mapping)<br/>GitHub Release vX.Y.Z with the APK"]
+    Publish --> Upload{"PLAY_SERVICE_ACCOUNT_JSON set<br/>and bundle built?"}
+    Upload -- yes --> Internal["upload .aab to the Play internal track"]
+    Upload -- no --> Prune
+    Internal --> Prune["keep newest 3 releases (tags deleted)<br/>and newest 3 release artifacts"]
 ```
 
 - **Workflow:** feature branch → pull request → squash and merge → automatic release. Bump `VERSION_MINOR` in the

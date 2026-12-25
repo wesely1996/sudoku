@@ -1,0 +1,33 @@
+A free, clean, modern Sudoku that works completely offline. No ads, no in-app purchases, no accounts, no tracking.
+
+<b>Four variants, 4,000 puzzles each</b>
+• Classic: the 9×9 original.
+• Killer: cages with sums, no repeats inside a cage.
+• Jigsaw 12×12: irregular regions on a bigger board.
+• Diagonal X: both diagonals hold every digit too.
+
+Each variant has Easy, Medium, Hard and Expert packs of 1,000 puzzles, sorted from easiest to hardest. Every puzzle has exactly one solution.
+
+<b>Daily challenge</b>
+One new puzzle every day, picked from the variant and difficulty you play the most. Keep your streak going.
+
+<b>Stars for every solve</b>
+★ solve it ★★ without hints ★★★ without mistakes ★★★★ under five minutes.
+Each level can be attempted once a week, so every star counts.
+
+<b>Learn as you play</b>
+Interactive How to play lessons for every variant teach the rules and the solving techniques step by step, on real puzzles. Leave at any time and pick up where you stopped.
+
+<b>Made for focus</b>
+• Notes, hints, undo and erase
+• Highlight the row, column, box and same numbers
+• Optional mistake marking and auto-removed notes
+• Timer you can hide, pause any time
+• Statistics per variant and difficulty: best and average times, win rate, streaks and stars
+• Light and dark theme
+• Works with TalkBack
+
+<b>Completely free</b>
+All four variants, all 16,000 puzzles and every lesson are free. No ads, no in-app purchases, no subscription.
+
+Your progress stays on your device. The game never needs an internet connection.
