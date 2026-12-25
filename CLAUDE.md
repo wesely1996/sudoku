@@ -37,7 +37,8 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
 - `tools/generate_puzzles.py` makes the Classic packs. `tools/VariantGenerator.java` (`java tools/VariantGenerator.java`, JDK 17+) makes the Jigsaw, Killer and Diagonal X packs. Both are deterministic. Every puzzle must have a unique solution. Packs are sorted from easiest to hardest.
 - Don't regenerate or reorder existing packs: progress, stars and attempts are stored by level index.
 - `docs/FLOWS.md`: flows, state machines, persisted keys and CI/CD as Mermaid diagrams.
-- `branding/logo.png`: source logo. Launcher icons and `logo_full`/`logo_emblem` drawables are derived from it.
+- `branding/logo.png`: source logo of the app. Launcher icons and `logo_full`/`logo_emblem` drawables are derived from it.
+- The publisher is **Nightlight Studio** (`STUDIO_NAME` in `ui/Common.kt`): shown at the bottom of Home and in Settings > About. Its logo is `branding/nightlight_studio.png` (with the name) and `branding/nightlight_emblem.png`; the `studio_emblem` drawable and the Play developer page images come from the emblem.
 
 ## Rules for the app
 

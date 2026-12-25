@@ -2,7 +2,7 @@
 
 _Last updated: 25 December 2026_
 
-This policy covers the Sudoku app for Android (`com.wesely.sudoku`), as distributed on Google Play and on GitHub Releases.
+This policy covers the Sudoku app for Android (`com.wesely.sudoku`) by **Nightlight Studio** ("we"), as distributed on Google Play and on GitHub Releases.
 
 ## The short version
 

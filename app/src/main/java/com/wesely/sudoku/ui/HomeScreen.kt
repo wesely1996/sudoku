@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wesely.sudoku.R
@@ -245,7 +246,23 @@ fun HomeScreen(
                 NavButton(Icons.Outlined.Settings, "Settings", onSettings, Modifier.weight(1f))
             }
             Spacer(Modifier.height(24.dp))
+            StudioMark(Modifier.align(Alignment.CenterHorizontally))
+            Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+/** "Nightlight Studio" with its emblem, at the bottom of Home. */
+@Composable
+private fun StudioMark(modifier: Modifier) {
+    Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.studio_emblem), contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "by $STUDIO_NAME",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

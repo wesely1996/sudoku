@@ -31,3 +31,5 @@ Interactive How to play lessons for every variant teach the rules and the solvin
 All four variants, all 16,000 puzzles and every lesson are free. No ads, no in-app purchases, no subscription.
 
 Your progress stays on your device. The game never needs an internet connection.
+
+Made by Nightlight Studio.
