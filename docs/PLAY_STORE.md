@@ -22,11 +22,23 @@ Run this on your own computer and keep the file and passwords safe, for example 
 keytool -genkeypair -v -keystore play-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
 ```
 
+Run it in a folder you own: in a protected folder such as `C:\Windows\System32` (where an administrator terminal starts), keytool fails with `FileNotFoundException: play-upload.jks (Access is denied)`. On Windows (PowerShell), with `keytool` from a JDK on your `PATH`:
+
+```powershell
+keytool -genkeypair -v -keystore "$env:USERPROFILE\Documents\play-upload.jks" -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+To get the base64 text for the first secret below, on Windows copy it to the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\Documents\play-upload.jks")) | Set-Clipboard
+```
+
 Add these repository secrets (GitHub > Settings > Secrets and variables > Actions):
 
 | Secret | Value |
 |---|---|
-| `PLAY_UPLOAD_KEYSTORE_BASE64` | output of `base64 -w0 play-upload.jks` |
+| `PLAY_UPLOAD_KEYSTORE_BASE64` | output of `base64 -w0 play-upload.jks` (macOS: `base64 -i play-upload.jks`; Windows: the PowerShell line above) |
 | `PLAY_UPLOAD_STORE_PASSWORD` | keystore password |
 | `PLAY_UPLOAD_KEY_ALIAS` | `upload` |
 | `PLAY_UPLOAD_KEY_PASSWORD` | key password |
@@ -38,6 +50,8 @@ If you lose the upload key, Google can reset it (Play Console > Test and release
 ## 2. Create the app in Play Console
 
 You need a Google Play developer account (one-time $25 fee). The app is free with no in-app purchases, so no payments profile is needed.
+
+**Publisher name:** set the developer name to **Nightlight Studio** (Play Console > Settings > Developer account > Account details). Play shows it under the app name. For the optional developer page (Grow users > Store presence > Developer page), use `branding/play-developer/icon.png` (512×512) and `branding/play-developer/header.png` (4096×2304).
 
 1. **Create app:** name `Sudoku: Classic, Killer & more` (or your choice), default language English (United States), type *Game*, *Free*.
 2. **App signing:** keep *Play App Signing* on (the default). Google generates the app signing key, and your `play-upload.jks` stays the upload key.
@@ -70,7 +84,7 @@ Play Console > Grow users > Store presence > Main store listing. Copy from `fast
 | Feature graphic | `images/featureGraphic.png` | 1024×500 |
 | Phone screenshots | `images/phoneScreenshots/*.png` | 2 to 8, 9:16 |
 
-`tools/store_graphics.py` regenerates the icon and feature graphic from the logo.
+`tools/store_graphics.py` regenerates the icon, the feature graphic (with the "by Nightlight Studio" mark) and the developer page images from the logos.
 
 Category: *Puzzle*. Contact email: required, and shown publicly on the listing.
 

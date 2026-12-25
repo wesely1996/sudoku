@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.data.SavedGame
 
+/** The publisher, shown on Home and in Settings > About. */
+const val STUDIO_NAME = "Nightlight Studio"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SimpleTopBar(title: String, onBack: () -> Unit) {

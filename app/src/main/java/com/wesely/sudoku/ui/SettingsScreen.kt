@@ -41,7 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.wesely.sudoku.BuildConfig
 import com.wesely.sudoku.Distribution
+import com.wesely.sudoku.R
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.data.Settings
 import com.wesely.sudoku.data.ThemeMode
@@ -107,6 +111,25 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 10.dp),
                     )
+                }
+                SettingsSection("About") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(
+                            painterResource(R.drawable.studio_emblem),
+                            contentDescription = null,
+                            modifier = Modifier.size(56.dp),
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Column {
+                            Text("Sudoku", style = MaterialTheme.typography.titleMedium)
+                            Text("by $STUDIO_NAME", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Version ${BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(24.dp))
             }

@@ -1,6 +1,6 @@
 # Sudoku
 
-A free, simple and fully offline Sudoku game for Android. No ads, no accounts, no tracking.
+A free, simple and fully offline Sudoku game for Android by **Nightlight Studio**. No ads, no accounts, no tracking.
 
 - **Requirements:** Android 8.0 (API 26) or newer.
 - **Google Play:** Google Play installs the updates. Publishing steps are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
@@ -50,7 +50,8 @@ Everything is stored on the phone, in the app's private storage: settings, stati
 | `app/src/main/assets/puzzles/<variant>/` | Bundled puzzle packs, one file per difficulty |
 | `tools/generate_puzzles.py` | Generates the Classic packs (`python3 tools/generate_puzzles.py`) |
 | `tools/VariantGenerator.java` | Generates the Jigsaw, Killer and Diagonal X packs (`java tools/VariantGenerator.java`) |
-| `branding/logo.png` | Source logo; launcher icons are derived from it |
+| `branding/logo.png` | Source logo of the app; launcher icons are derived from it |
+| `branding/nightlight_studio.png`, `branding/nightlight_emblem.png` | Nightlight Studio logo (with and without the name). `studio_emblem` in the app is made from the emblem |
 | `.github/workflows/android.yml` | CI/CD |
 | `docs/FLOWS.md` | Screen flows, state machines, stored data, release pipeline |
 | `CLAUDE.md` | Conventions for working on the code |
