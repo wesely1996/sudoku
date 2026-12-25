@@ -1,9 +1,11 @@
 # Sudoku
 
-A free, simple and fully offline Sudoku game for Android. No ads, no accounts, no tracking.
+A simple, fully offline Sudoku game for Android. No ads, no accounts, no tracking.
 
 - **Requirements:** Android 8.0 (API 26) or newer.
-- **Install:** download `sudoku-X.Y.Z.apk` from the [latest release](https://github.com/wesely1996/sudoku/releases/latest) and open it on your phone. Android asks once to allow installing apps from that source. After that, the app can update itself (Settings → Check for updates).
+- **Google Play:** Classic and Killer are free. Jigsaw and Diagonal X unlock together with a one-time €1 purchase. Google Play installs the updates. Publishing steps are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
+- **GitHub:** download `sudoku-X.Y.Z.apk` from the [latest release](https://github.com/wesely1996/sudoku/releases/latest) and open it on your phone. Android asks once to allow installing apps from that source. This build has every variant unlocked and updates itself (Settings → Check for updates).
+- **Privacy policy:** [docs/PRIVACY.md](docs/PRIVACY.md).
 - **How it works inside:** [docs/FLOWS.md](docs/FLOWS.md) has diagrams of every screen flow and state machine.
 
 ## Features
@@ -27,11 +29,12 @@ A free, simple and fully offline Sudoku game for Android. No ads, no accounts, n
   - Each step fits on one screen without scrolling, with a collapsible explanation.
   - Tasks give feedback in a popup that closes after 3 seconds or on tap. "Show me" reveals the answer.
   - You can leave at any time and continue later, or go back to any lesson you've reached.
-- **In-app updates** (Settings → Check for updates): downloads the latest GitHub release APK and opens the system installer. This is the only time the app goes online.
+- **Premium variants** (Google Play build): Jigsaw and Diagonal X show a lock and an "Unlock for €1" card. One one-time purchase unlocks both, and Settings → Premium variants restores it on another device. A locked variant still has its How to play course, and the daily challenge only picks unlocked variants. The unlock works offline once bought.
+- **In-app updates** (GitHub build, Settings → Check for updates): downloads the latest GitHub release APK and opens the system installer. This is the only time that build goes online.
 
 ## Privacy and data
 
-Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games and tutorial progress. Nothing is sent anywhere. The app's only network request is the update check you start yourself, which reads this repository's latest GitHub release. Uninstalling the app deletes all of its data. [docs/FLOWS.md §9](docs/FLOWS.md#9-persisted-state) lists the stored keys.
+Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games, tutorial progress and, on Google Play, whether you own the unlock. Nothing is sent anywhere. The GitHub build's only network request is the update check you start yourself, which reads this repository's latest GitHub release. The Google Play build only talks to the Play Store app on the phone, to buy or restore the unlock. Uninstalling the app deletes all of its data. [docs/FLOWS.md §9](docs/FLOWS.md#9-persisted-state) lists the stored keys.
 
 ## Project layout
 
@@ -40,7 +43,11 @@ Everything is stored on the phone, in the app's private storage: settings, stati
 | `app/src/main/java/com/wesely/sudoku/core/` | Game logic in plain Kotlin: puzzles, variants, game state, daily, stars, tutorial content |
 | `app/src/main/java/com/wesely/sudoku/data/` | Local storage (`AppStore`) and puzzle pack loading |
 | `app/src/main/java/com/wesely/sudoku/ui/` | Jetpack Compose screens |
-| `app/src/main/java/com/wesely/sudoku/update/` | The user-triggered in-app updater |
+| `app/src/main/java/com/wesely/sudoku/billing/` | `PremiumAccess`: is the premium unlock owned, buy, restore |
+| `app/src/github/` | GitHub build: everything unlocked, the user-triggered in-app updater (`update/`) and its permissions |
+| `app/src/play/` | Google Play build: Play Billing (`billing/PlayPremium.kt`) |
+| `fastlane/metadata/android/en-US/` | Play Store listing: texts, icon, feature graphic, screenshots |
+| `tools/store_graphics.py` | Makes the store icon and feature graphic from the logo |
 | `app/src/test/` | Unit tests (packs, game logic, daily, stars, tutorial) |
 | `app/src/main/assets/puzzles/<variant>/` | Bundled puzzle packs, one file per difficulty |
 | `tools/generate_puzzles.py` | Generates the Classic packs (`python3 tools/generate_puzzles.py`) |
@@ -52,11 +59,12 @@ Everything is stored on the phone, in the app's private storage: settings, stati
 
 ## Build and test
 
-You need JDK 17+ and the Android SDK (compileSdk 35); put `sdk.dir=…` in `local.properties`.
+You need JDK 17+ and the Android SDK (compileSdk 36); put `sdk.dir=…` in `local.properties`.
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug   # unit tests + dev APK
-./gradlew assembleRelease                   # minified release APK
+./gradlew testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubDebug   # unit tests + dev APK
+./gradlew assembleGithubRelease   # minified GitHub release APK
+./gradlew bundlePlayRelease       # Google Play bundle (.aab)
 ```
 
 The unit tests check:
@@ -65,6 +73,7 @@ The unit tests check:
 - **Weekly locks:** levels lock for 7 days after an attempt.
 - **Daily challenge:** it's deterministic, valid and weighted by how you play.
 - **How to play:** every task can be deduced with the technique it teaches.
+- **Premium:** which variants are free, and that the daily only picks unlocked variants.
 
 ## Contributing
 
@@ -74,8 +83,8 @@ The unit tests check:
 
 | Trigger | Result | Kept |
 | --- | --- | --- |
-| Push to any feature branch | Unit tests + dev APK (`sudoku-x.y.N-dev.apk`, app id `com.wesely.sudoku.dev`, installs next to the release app) as a workflow artifact | 7 days |
-| Merge (push) to `main` | Unit tests + signed release APK, published as GitHub Release `vX.Y.Z` and as a workflow artifact | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
+| Push to any feature branch | Unit tests + dev APKs (`sudoku-x.y.N-dev.apk` for GitHub, `sudoku-x.y.N-play-dev.apk` for Play; app id `com.wesely.sudoku.dev`, installs next to the release app) as a workflow artifact | 7 days |
+| Merge (push) to `main` | Unit tests + signed GitHub APK, published as GitHub Release `vX.Y.Z` and as a workflow artifact. With the `PLAY_UPLOAD_*` secrets, also the Play bundle (`sudoku-play-X.Y.Z.aab`) in the artifact. With `PLAY_SERVICE_ACCOUNT_JSON`, also an upload to the Play internal testing track | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
 
 Release versions are `MAJOR.MINOR.PATCH`. Major and minor live in `version.properties`, and the patch counts up automatically from the latest release with the same major.minor, so bumping the minor releases `X.Y.0`. The workflow run number is the `versionCode`, so every build is newer than the last one.
 
@@ -96,3 +105,5 @@ Then add these repository secrets (Settings → Secrets and variables → Action
 - `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` (`sudoku`), `SIGNING_KEY_PASSWORD`
 
 Switching from the debug key to your own key means you have to uninstall and reinstall the app once.
+
+The Google Play bundle has its own upload key (`PLAY_UPLOAD_*` secrets), described in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -168,31 +170,52 @@ fun GameScreen(
             }
             return@Scaffold
         }
-        Column(
+        // The board, with the pause overlay; hidden while paused, from screen readers too.
+        val board = @Composable { modifier: Modifier ->
+            Box(modifier) {
+                SudokuBoard(
+                    u.game, settings, vm::select,
+                    Modifier.alpha(if (u.paused) 0f else 1f)
+                        .then(if (u.paused) Modifier.clearAndSetSemantics { } else Modifier),
+                )
+                if (u.paused) PausedOverlay(Modifier.matchParentSize(), vm::togglePause)
+            }
+        }
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.Center,
         ) {
-            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight()) {
-                Spacer(Modifier.weight(0.5f))
-                InfoRow(u, settings)
-                Spacer(Modifier.height(8.dp))
-                Box {
-                    SudokuBoard(
-                        u.game, settings, vm::select,
-                        // While paused the board is hidden, from screen readers too.
-                        Modifier.alpha(if (u.paused) 0f else 1f)
-                            .then(if (u.paused) Modifier.clearAndSetSemantics { } else Modifier),
-                    )
-                    if (u.paused) PausedOverlay(Modifier.matchParentSize(), vm::togglePause)
+            if (maxWidth > maxHeight) {
+                // Landscape (tablets ignore the portrait lock from Android 16): board left, controls right.
+                val gap = 24.dp
+                val side = minOf(maxHeight - 24.dp, maxWidth * 0.58f)
+                val controls = minOf(maxWidth - side - gap, 440.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    board(Modifier.size(side))
+                    Spacer(Modifier.width(gap))
+                    Column(Modifier.width(controls)) {
+                        InfoRow(u, settings)
+                        Spacer(Modifier.height(20.dp))
+                        ToolRow(u, vm)
+                        Spacer(Modifier.height(12.dp))
+                        NumberPad(u, vm::input)
+                    }
                 }
-                Spacer(Modifier.heightIn(min = 16.dp).weight(1f))
-                ToolRow(u, vm)
-                Spacer(Modifier.height(12.dp))
-                NumberPad(u, vm::input)
-                Spacer(Modifier.height(16.dp).weight(0.3f))
+            } else {
+                Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight()) {
+                    Spacer(Modifier.weight(0.5f))
+                    InfoRow(u, settings)
+                    Spacer(Modifier.height(8.dp))
+                    board(Modifier)
+                    Spacer(Modifier.heightIn(min = 16.dp).weight(1f))
+                    ToolRow(u, vm)
+                    Spacer(Modifier.height(12.dp))
+                    NumberPad(u, vm::input)
+                    Spacer(Modifier.height(16.dp).weight(0.3f))
+                }
             }
         }
 

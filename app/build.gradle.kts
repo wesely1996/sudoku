@@ -19,18 +19,20 @@ val appVersionName = System.getenv("APP_VERSION_NAME")
 // Release signing comes from CI secrets. Without them the release build falls back to the
 // committed debug keystore so the pipeline still produces an installable APK.
 val releaseKeystore = System.getenv("SIGNING_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+// The Play bundle is signed with its own upload key (Play App Signing re-signs it for users), so
+// the GitHub APK keeps its signature. Without it, local play builds use the release config.
+val playUploadKeystore = System.getenv("PLAY_UPLOAD_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
 
 android {
     namespace = "com.wesely.sudoku"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.wesely.sudoku"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = buildNumber
         versionName = appVersionName
-        buildConfigField("String", "GITHUB_REPO", "\"wesely1996/sudoku\"")
     }
 
     signingConfigs {
@@ -53,6 +55,33 @@ android {
                 keyPassword = "android"
             }
         }
+        if (playUploadKeystore != null) {
+            create("playUpload") {
+                storeFile = playUploadKeystore
+                storePassword = System.getenv("PLAY_UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("PLAY_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("PLAY_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    // Two ways the app is distributed (see docs/PLAY_STORE.md):
+    //  - github: the APK on GitHub Releases. All variants are free, updates come from the in-app updater.
+    //  - play:   the Google Play bundle. Jigsaw and Diagonal X are a one-time in-app purchase,
+    //            updates come from Play, and there is no updater or install permission.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            buildConfigField("String", "GITHUB_REPO", "\"wesely1996/sudoku\"")
+            signingConfig = signingConfigs.getByName("release")
+        }
+        create("play") {
+            dimension = "distribution"
+            // One-time product to create in Play Console > Monetize > In-app products.
+            buildConfigField("String", "PREMIUM_PRODUCT_ID", "\"premium_variants\"")
+            signingConfig = signingConfigs.getByName(if (playUploadKeystore != null) "playUpload" else "release")
+        }
     }
 
     buildTypes {
@@ -65,7 +94,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            // Signed per flavor (productFlavors above).
             resValue("string", "app_name", "Sudoku")
         }
     }
@@ -101,6 +130,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    "playImplementation"("com.android.billingclient:billing-ktx:8.3.0")
 
     testImplementation("junit:junit:4.13.2")
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.wesely.sudoku.core.Variant
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -134,7 +135,7 @@ fun rememberLevelStarter(saved: SavedGame?, start: (Difficulty, Int) -> Unit): (
 
 /** `<  CLASSIC  >`: cycles through the variants. */
 @Composable
-fun VariantSelector(variant: Variant, onChange: (Variant) -> Unit) {
+fun VariantSelector(variant: Variant, locked: Boolean = false, onChange: (Variant) -> Unit) {
     val all = Variant.entries
     fun step(delta: Int) = onChange(all[(all.indexOf(variant) + delta + all.size) % all.size])
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -142,14 +143,25 @@ fun VariantSelector(variant: Variant, onChange: (Variant) -> Unit) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous variant", modifier = Modifier.size(32.dp))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (locked) {
+                    Icon(
+                        Icons.Outlined.Lock,
+                        "Locked",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    variant.label,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.sp,
+                )
+            }
             Text(
-                variant.label,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp,
-            )
-            Text(
-                variant.description,
+                if (locked) "Premium · ${variant.description}" else variant.description,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -40,15 +40,18 @@ object Daily {
     /**
      * Daily weights from how many levels the player started per variant and difficulty.
      * A brand-new player gets the same weight on Easy and Medium of every variant.
+     * Variants outside [available] (locked premium variants) never come up.
      */
-    fun weights(played: Map<Pick, Int>): Map<Pick, Double> {
-        val total = played.values.sum().toDouble()
+    fun weights(played: Map<Pick, Int>, available: Set<Variant> = Variant.entries.toSet()): Map<Pick, Double> {
+        val total = played.filterKeys { it.variant in available }.values.sum().toDouble()
         val unplayed = maxOf(0.5, UNPLAYED_SHARE * total) / 2
         val weights = LinkedHashMap<Pick, Double>()
         for (v in Variant.entries) {
             val counts = Difficulty.entries.map { played[Pick(v, it)] ?: 0 }
             for (d in Difficulty.entries) {
-                weights[Pick(v, d)] = if (counts.sum() > 0) {
+                weights[Pick(v, d)] = if (v !in available) {
+                    0.0
+                } else if (counts.sum() > 0) {
                     Difficulty.entries.sumOf { other ->
                         counts[other.ordinal] * SPREAD[kotlin.math.abs(other.ordinal - d.ordinal)]
                     }
