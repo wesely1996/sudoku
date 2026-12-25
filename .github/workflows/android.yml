@@ -1,7 +1,7 @@
 name: Android CI/CD
 
-# Two flavors (see docs/PLAY_STORE.md): github (APK for GitHub Releases, everything free,
-# in-app updater) and play (bundle for Google Play, Jigsaw and Diagonal X are a purchase).
+# Two flavors (see docs/PLAY_STORE.md): github (APK for GitHub Releases, in-app updater)
+# and play (bundle for Google Play, updated by Play, no permissions).
 #
 # Feature branches      -> dev APKs of both flavors (debug builds), kept for 7 days.
 # Merge (push) to main    -> signed github APK published as a GitHub Release, plus a signed

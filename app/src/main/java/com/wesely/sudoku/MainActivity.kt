@@ -28,8 +28,6 @@ import com.wesely.sudoku.ui.GameScreen
 import com.wesely.sudoku.ui.GameViewModel
 import com.wesely.sudoku.ui.HomeScreen
 import com.wesely.sudoku.ui.LevelsScreen
-import com.wesely.sudoku.ui.LockedVariantScreen
-import com.wesely.sudoku.ui.rememberUnlocked
 import com.wesely.sudoku.ui.SettingsScreen
 import com.wesely.sudoku.ui.StatsScreen
 import com.wesely.sudoku.ui.LessonScreen
@@ -86,10 +84,6 @@ private fun AppNavigation(app: SudokuApp) {
         }
         composable("levels/{variant}") { entry ->
             val v = Variant.fromId(entry.arguments?.getString("variant"))
-            if (!rememberUnlocked(app.premium, v)) {
-                LockedVariantScreen(app, v, onBack = { nav.popBackStack() })
-                return@composable
-            }
             LevelsScreen(app, v, onBack = { nav.popBackStack() }, onPlayLevel = { variant, d, i -> nav.playLevel(variant, d, i) })
         }
         composable("tutorial/{variant}") { entry ->
@@ -133,10 +127,6 @@ private fun AppNavigation(app: SudokuApp) {
             val d = Difficulty.fromId(entry.arguments!!.getString("difficulty")!!)
             val v = Variant.fromId(entry.arguments!!.getString("variant"))
             val index = entry.arguments!!.getInt("index")
-            if (!rememberUnlocked(app.premium, v)) {
-                LockedVariantScreen(app, v, onBack = { nav.popBackStack() })
-                return@composable
-            }
             val vm = viewModel { GameViewModel(app, GameKind.LEVEL, v, d, index) }
             GameScreen(
                 vm = vm,

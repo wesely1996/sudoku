@@ -99,14 +99,13 @@ class AppStore(context: Context) {
     /**
      * Today's daily variant and difficulty. Chosen from the player's habits the first time it is
      * asked for on that day and stored, so it can't change while they play during the day.
-     * Only [available] variants (the unlocked ones) are drawn.
      */
-    fun dailyPick(date: LocalDate, available: Set<Variant>): Daily.Pick {
+    fun dailyPick(date: LocalDate = LocalDate.now()): Daily.Pick {
         val key = date.toString()
         _dailyPicks.value[key]?.let(Daily.Pick::fromKey)?.let { return it }
         // A daily already in progress (e.g. started before this version) keeps its puzzle.
         val pick = _savedDaily.value?.takeIf { it.date == key }?.let { Daily.Pick(it.variantEnum, it.difficultyEnum) }
-            ?: Daily.pick(date, Daily.weights(playCounts(), available))
+            ?: Daily.pick(date, Daily.weights(playCounts()))
         val map = _dailyPicks.value + (key to pick.key)
         _dailyPicks.value = map
         write("daily_picks", MapSerializer(String.serializer(), String.serializer()), map)
@@ -116,11 +115,6 @@ class AppStore(context: Context) {
     /** The variant and difficulty a past daily had (dailies before stored picks used [Daily.uniformPick]). */
     fun pickOn(date: LocalDate): Daily.Pick =
         _dailyPicks.value[date.toString()]?.let(Daily.Pick::fromKey) ?: Daily.uniformPick(date)
-
-    /** Last known ownership of the premium unlock (play flavor), so it works offline. */
-    var premiumOwned: Boolean
-        get() = prefs.getBoolean("premium_owned", false)
-        set(value) = prefs.edit().putBoolean("premium_owned", value).apply()
 
     fun updateSettings(transform: (Settings) -> Settings) {
         _settings.value = transform(_settings.value)

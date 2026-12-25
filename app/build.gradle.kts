@@ -66,9 +66,8 @@ android {
     }
 
     // Two ways the app is distributed (see docs/PLAY_STORE.md):
-    //  - github: the APK on GitHub Releases. All variants are free, updates come from the in-app updater.
-    //  - play:   the Google Play bundle. Jigsaw and Diagonal X are a one-time in-app purchase,
-    //            updates come from Play, and there is no updater or install permission.
+    //  - github: the APK on GitHub Releases. Updates come from the in-app updater.
+    //  - play:   the Google Play bundle. Updates come from Play: no updater, no permissions at all.
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
@@ -78,8 +77,6 @@ android {
         }
         create("play") {
             dimension = "distribution"
-            // One-time product to create in Play Console > Monetize > In-app products.
-            buildConfigField("String", "PREMIUM_PRODUCT_ID", "\"premium_variants\"")
             signingConfig = signingConfigs.getByName(if (playUploadKeystore != null) "playUpload" else "release")
         }
     }
@@ -130,8 +127,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
-
-    "playImplementation"("com.android.billingclient:billing-ktx:8.3.0")
 
     testImplementation("junit:junit:4.13.2")
 }

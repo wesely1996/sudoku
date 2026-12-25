@@ -103,7 +103,7 @@ fun HomeScreen(
 
             // Daily challenge
             val today = LocalDate.now()
-            val dailyPick = remember(today) { store.dailyPick(today, app.premium.available()) }
+            val dailyPick = remember(today) { store.dailyPick(today) }
             val todayTime = daily[today.toString()]
             val dailyInProgress = savedDaily?.date == today.toString()
             val streak = stats[StatsCategory.DAILY.key]?.let { s ->
@@ -144,8 +144,7 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(20.dp))
-            val unlocked = rememberUnlocked(app.premium, variant)
-            VariantSelector(variant, locked = !unlocked) { v -> store.updateSettings { it.copy(variant = v.id) } }
+            VariantSelector(variant) { v -> store.updateSettings { it.copy(variant = v.id) } }
             Spacer(Modifier.height(8.dp))
             val tutorial by store.tutorial.collectAsStateWithLifecycle()
             val course = tutorial[variant.id]
@@ -166,12 +165,8 @@ fun HomeScreen(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            if (!unlocked) {
-                Spacer(Modifier.height(4.dp))
-                UnlockCard(app.premium, variant)
-            }
             // Continue
-            saved?.takeIf { unlocked }?.let { s ->
+            saved?.let { s ->
                 Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = { onPlayLevel(variant, s.difficultyEnum, s.index) },
@@ -191,59 +186,58 @@ fun HomeScreen(
                 }
             }
 
-            if (unlocked) {
-                Spacer(Modifier.height(16.dp))
-                Text("New game", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(10.dp))
-                for (d in Difficulty.entries) {
-                    val solved = progress[Keys.level(variant, d)]?.size ?: 0
-                    val total = 1000
-                    val next = remember(variant, d, saved, attempts, progress) { store.nextLevel(variant, d, app.puzzles.count(variant, d)) }
-                    val earned = stars[Keys.level(variant, d)]?.values?.sum() ?: 0
-                    Surface(
-                        onClick = { if (next != null) startLevel(d, next) },
-                        enabled = next != null,
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 1.dp,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    ) {
-                        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(d.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                Text(
-                                    if (next != null) "Level ${next + 1}" else "All attempted this week",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { solved / total.toFloat() },
-                                modifier = Modifier.fillMaxWidth().height(6.dp),
-                                color = MaterialTheme.colorScheme.secondary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                drawStopIndicator = {},
+            Spacer(Modifier.height(16.dp))
+            Text("New game", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(10.dp))
+            for (d in Difficulty.entries) {
+                val solved = progress[Keys.level(variant, d)]?.size ?: 0
+                val total = 1000
+                val next = remember(variant, d, saved, attempts, progress) { store.nextLevel(variant, d, app.puzzles.count(variant, d)) }
+                val earned = stars[Keys.level(variant, d)]?.values?.sum() ?: 0
+                Surface(
+                    onClick = { if (next != null) startLevel(d, next) },
+                    enabled = next != null,
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                ) {
+                    Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(d.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text(
+                                if (next != null) "Level ${next + 1}" else "All attempted this week",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "$solved / $total solved",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                StarRow(1, size = 12.dp, max = 1)
-                                Text(
-                                    " $earned / ${total * Stars.MAX}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { solved / total.toFloat() },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = MaterialTheme.colorScheme.secondary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            drawStopIndicator = {},
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "$solved / $total solved",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            StarRow(1, size = 12.dp, max = 1)
+                            Text(
+                                " $earned / ${total * Stars.MAX}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
             }
+
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 NavButton(Icons.Outlined.GridView, "Levels", { onLevels(variant) }, Modifier.weight(1f))
