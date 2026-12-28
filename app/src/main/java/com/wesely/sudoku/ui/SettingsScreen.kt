@@ -121,7 +121,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                         )
                         Spacer(Modifier.width(14.dp))
                         Column {
-                            Text("Sudoku", style = MaterialTheme.typography.titleMedium)
+                            Text(APP_NAME, style = MaterialTheme.typography.titleMedium)
                             Text("by $STUDIO_NAME", style = MaterialTheme.typography.bodyMedium)
                             Text(
                                 "Version ${BuildConfig.VERSION_NAME}",

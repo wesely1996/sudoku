@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,11 +97,20 @@ fun HomeScreen(
         Column(Modifier.widthIn(max = 520.dp)) {
             Spacer(Modifier.height(20.dp))
             Image(
-                painterResource(R.drawable.logo_full),
-                contentDescription = "Sudoku",
-                modifier = Modifier.size(150.dp).align(Alignment.CenterHorizontally),
+                painterResource(R.drawable.logo_emblem),
+                contentDescription = null,
+                modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                APP_NAME.uppercase(),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 3.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.align(Alignment.CenterHorizontally).semantics { heading() },
+            )
+            Spacer(Modifier.height(16.dp))
 
             // Daily challenge
             val today = LocalDate.now()

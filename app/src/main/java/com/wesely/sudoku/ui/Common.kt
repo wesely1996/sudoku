@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.data.SavedGame
 
+/** The app's name, shown on Home and in Settings > About (the launcher label is `app_name`). */
+const val APP_NAME = "Slavdoku"
+
 /** The publisher, shown on Home and in Settings > About. */
 const val STUDIO_NAME = "Nightlight Studio"
 
