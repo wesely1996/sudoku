@@ -52,6 +52,7 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
   - **Pick:** `Daily.pick(date, weights)` is a date-seeded weighted draw. `AppStore.dailyPick` stores each day's pick in `daily_picks`, so it can't change during the day. `pickOn` returns past picks, falling back to `Daily.uniformPick` (the 1.2.0 rule) for older days.
   - **Puzzle:** `Daily.puzzleFor` picks the puzzle and applies a rotation/reflection plus digit relabelling (none for killer). Keep it deterministic: don't change the seed or the draw order without a reason.
 - Persisted JSON models in `data/Models.kt` must stay backward compatible: add fields with defaults and don't rename them.
+- **Fast input:** `Settings.fastInput` → `GameState.fastInput`. In fast input, `tapDigit` sets `activeDigit` (not saved) and `tapCell` fills each tapped cell with it. Without it, taps work as before (select, then `input`).
 - **Stars:** `core/Rules.kt` `Stars.forResult`: 1 solved, 2 no hints, 3 no mistakes, 4 under 5 minutes (cumulative). Best stars per puzzle are stored in `AppStore.stars`.
 - **Weekly attempts:** starting a level records it in `AppStore.attempts` and locks it for 7 days (`Attempts.availableFrom`); the game in progress stays playable.
 - Daily wins count for the shared Daily bucket and for their variant's difficulty and Overall in the statistics.

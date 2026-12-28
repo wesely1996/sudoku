@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -334,13 +336,16 @@ private fun RowScope.DigitKey(u: GameUi, d: Int, ratio: Float, onDigit: (Int) ->
     val scheme = MaterialTheme.colorScheme
     val remaining = u.game.remaining(d)
     val done = remaining <= 0
+    // Fast input: the selected number is shown filled until another one is picked.
+    val active = u.game.activeDigit == d
     Surface(
         onClick = { onDigit(d) },
         enabled = !done,
         shape = RoundedCornerShape(12.dp),
-        color = scheme.surface,
+        color = if (active) scheme.primary else scheme.surface,
         shadowElevation = if (done) 0.dp else 1.dp,
-        modifier = Modifier.weight(1f).aspectRatio(ratio).alpha(if (done) 0.25f else 1f),
+        modifier = Modifier.weight(1f).aspectRatio(ratio).alpha(if (done) 0.25f else 1f)
+            .semantics { selected = active },
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -350,12 +355,16 @@ private fun RowScope.DigitKey(u: GameUi, d: Int, ratio: Float, onDigit: (Int) ->
                 "$d",
                 fontSize = if (d >= 10) 24.sp else 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (u.game.notesMode) scheme.onSurfaceVariant else scheme.primary,
+                color = when {
+                    active -> scheme.onPrimary
+                    u.game.notesMode -> scheme.onSurfaceVariant
+                    else -> scheme.primary
+                },
             )
             Text(
                 if (done) " " else "$remaining",
                 style = MaterialTheme.typography.labelSmall,
-                color = scheme.onSurfaceVariant,
+                color = if (active) scheme.onPrimary else scheme.onSurfaceVariant,
             )
         }
     }
