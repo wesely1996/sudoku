@@ -1,6 +1,6 @@
-# Sudoku
+# Slavdoku
 
-A free, simple and fully offline Sudoku game for Android by **Nightlight Studio**. No ads, no accounts, no tracking.
+Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightlight Studio**. No ads, no accounts, no tracking.
 
 - **Requirements:** Android 8.0 (API 26) or newer.
 - **Google Play:** Google Play installs the updates. Publishing steps are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
@@ -81,7 +81,7 @@ The unit tests check:
 
 | Trigger | Result | Kept |
 | --- | --- | --- |
-| Push to any feature branch | Unit tests + dev APKs (`sudoku-x.y.N-dev.apk` for GitHub, `sudoku-x.y.N-play-dev.apk` for Play; app id `com.wesely.sudoku.dev`, installs next to the release app) as a workflow artifact | 7 days |
+| Push to any feature branch | Unit tests + dev APKs (`sudoku-x.y.N-dev.apk` for GitHub, `sudoku-x.y.N-play-dev.apk` for Play; app ids `com.wesely.sudoku.dev` and `com.nightlightstudio.slavdoku.dev`, install next to the release app) as a workflow artifact | 7 days |
 | Merge (push) to `main` | Unit tests + signed GitHub APK, published as GitHub Release `vX.Y.Z` and as a workflow artifact. With the `PLAY_UPLOAD_*` secrets, also the Play bundle (`sudoku-play-X.Y.Z.aab`) in the artifact. With `PLAY_SERVICE_ACCOUNT_JSON`, also an upload to the Play internal testing track | newest 3 releases and newest 3 release artifacts. Older ones are deleted automatically |
 
 Release versions are `MAJOR.MINOR.PATCH`. Major and minor live in `version.properties`, and the patch counts up automatically from the latest release with the same major.minor, so bumping the minor releases `X.Y.0`. The workflow run number is the `versionCode`, so every build is newer than the last one.

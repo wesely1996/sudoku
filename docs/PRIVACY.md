@@ -2,11 +2,11 @@
 
 _Last updated: 25 December 2026_
 
-This policy covers the Sudoku app for Android (`com.wesely.sudoku`) by **Nightlight Studio** ("we"), as distributed on Google Play and on GitHub Releases.
+This policy covers **Slavdoku**, a Sudoku app for Android by **Nightlight Studio** ("we"), as distributed on Google Play (`com.nightlightstudio.slavdoku`) and on GitHub Releases (`com.wesely.sudoku`).
 
 ## The short version
 
-Sudoku collects no personal data. It doesn't share data with anyone and it has no ads, in-app purchases, analytics, accounts or tracking. Everything the game remembers stays on your device.
+Slavdoku collects no personal data. It doesn't share data with anyone and it has no ads, in-app purchases, analytics, accounts or tracking. Everything the game remembers stays on your device.
 
 ## What the app stores on your device
 

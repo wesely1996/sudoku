@@ -77,6 +77,9 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            // Google Play package name: permanent once the first bundle is uploaded. The github
+            // build keeps com.wesely.sudoku so existing installs keep updating.
+            applicationId = "com.nightlightstudio.slavdoku"
             signingConfig = signingConfigs.getByName(if (playUploadKeystore != null) "playUpload" else "release")
         }
     }
@@ -85,14 +88,14 @@ android {
         debug {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            resValue("string", "app_name", "Sudoku Dev")
+            resValue("string", "app_name", "Slavdoku Dev")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signed per flavor (productFlavors above).
-            resValue("string", "app_name", "Sudoku")
+            resValue("string", "app_name", "Slavdoku")
         }
     }
 

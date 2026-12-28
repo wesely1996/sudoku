@@ -1,4 +1,4 @@
-A free, clean, modern Sudoku that works completely offline. No ads, no in-app purchases, no accounts, no tracking.
+Slavdoku is a free, clean, modern Sudoku game that works completely offline. No ads, no in-app purchases, no accounts, no tracking.
 
 <b>Four variants, 4,000 puzzles each</b>
 • Classic: the 9×9 original.

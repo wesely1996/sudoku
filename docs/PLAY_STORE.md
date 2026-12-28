@@ -10,7 +10,7 @@ The app comes in two builds (Gradle product flavors, dimension `distribution`):
 | Signing | `SIGNING_*` secrets (or the committed debug key) | `PLAY_UPLOAD_*` secrets (upload key; Google re-signs with the app signing key) |
 | Gradle | `assembleGithubRelease` | `bundlePlayRelease` |
 
-Both builds use the same application id, `com.wesely.sudoku`. They are signed with different keys, so a phone can't switch from one to the other without uninstalling first, and uninstalling deletes the progress.
+The app is called **Slavdoku**. The Play build's package name is `com.nightlightstudio.slavdoku`, which can never change once a bundle is uploaded. The github build keeps `com.wesely.sudoku`, so existing GitHub installs keep updating. Because the two builds have different package names, both can be installed on the same phone, each with its own progress.
 
 Store listing texts and graphics are in [`fastlane/metadata/android/en-US/`](../fastlane/metadata/android/en-US/). The privacy policy is [`docs/PRIVACY.md`](PRIVACY.md).
 
@@ -53,7 +53,7 @@ You need a Google Play developer account (one-time $25 fee). The app is free wit
 
 **Publisher name:** set the developer name to **Nightlight Studio** (Play Console > Settings > Developer account > Account details). Play shows it under the app name. For the optional developer page (Grow users > Store presence > Developer page), use `branding/play-developer/icon.png` (512×512) and `branding/play-developer/header.png` (4096×2304).
 
-1. **Create app:** name `Sudoku: Classic, Killer & more` (or your choice), default language English (United States), type *Game*, *Free*.
+1. **Create app:** name `Slavdoku`, default language English (United States), type *Game*, *Free*.
 2. **App signing:** keep *Play App Signing* on (the default). Google generates the app signing key, and your `play-upload.jks` stays the upload key.
 3. **First upload:** download the `.aab` from the CI artifact. Upload it to *Testing > Internal testing > Create new release* in Play Console. The first upload has to be done by hand.
 

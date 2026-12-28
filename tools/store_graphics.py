@@ -40,7 +40,7 @@ def feature_graphic():
     img.paste(emblem, (x0 + (tile - emblem.width) // 2, y0 + (tile - emblem.height) // 2), emblem)
 
     tx = x0 + tile + 56
-    d.text((tx, 120), "Sudoku", font=ImageFont.truetype(FONT, 104), fill=CREAM)
+    d.text((tx, 120), "Slavdoku", font=ImageFont.truetype(FONT, 88), fill=CREAM)
     d.rectangle((tx + 4, 252, tx + 120, 260), fill=RED)
     small = ImageFont.truetype(FONT_REGULAR, 34)
     d.text((tx, 290), "Classic · Killer · Jigsaw", font=small, fill=CREAM)

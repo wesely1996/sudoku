@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Free, simple, **fully offline** Sudoku app for Android (Kotlin + Jetpack Compose), on Google Play and GitHub Releases.
+**Slavdoku**: a free, simple, **fully offline** Sudoku app for Android (Kotlin + Jetpack Compose), on Google Play and GitHub Releases.
+
+The name is `APP_NAME` in `ui/Common.kt` and `app_name` in `app/build.gradle.kts`. Package names: `com.nightlightstudio.slavdoku` on Google Play (permanent), `com.wesely.sudoku` for the GitHub build (kept so existing installs update). The Kotlin namespace stays `com.wesely.sudoku`.
 
 `docs/FLOWS.md` has a diagram of every screen flow and state machine (navigation, game session, cell input, level lifecycle, daily, statistics, tutorial, updater), plus the stored data and the release pipeline. Read it before changing a flow, and update it in the same pull request.
 
@@ -37,7 +39,7 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
 - `tools/generate_puzzles.py` makes the Classic packs. `tools/VariantGenerator.java` (`java tools/VariantGenerator.java`, JDK 17+) makes the Jigsaw, Killer and Diagonal X packs. Both are deterministic. Every puzzle must have a unique solution. Packs are sorted from easiest to hardest.
 - Don't regenerate or reorder existing packs: progress, stars and attempts are stored by level index.
 - `docs/FLOWS.md`: flows, state machines, persisted keys and CI/CD as Mermaid diagrams.
-- `branding/logo.png`: source logo of the app. Launcher icons and `logo_full`/`logo_emblem` drawables are derived from it.
+- `branding/logo.png`: source logo of the app. Launcher icons and the `logo_emblem` drawable are derived from it. Home shows the emblem with the name as text.
 - The publisher is **Nightlight Studio** (`STUDIO_NAME` in `ui/Common.kt`): shown at the bottom of Home and in Settings > About. Its logo is `branding/nightlight_studio.png` (with the name) and `branding/nightlight_emblem.png`; the `studio_emblem` drawable and the Play developer page images come from the emblem.
 
 ## Rules for the app

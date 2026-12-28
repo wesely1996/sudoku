@@ -180,7 +180,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.wesely.sudoku
+          packageName: com.nightlightstudio.slavdoku
           releaseFiles: sudoku-play-${{ steps.version.outputs.name }}.aab
           mappingFile: sudoku-play-${{ steps.version.outputs.name }}-mapping.txt
           releaseName: ${{ steps.version.outputs.name }}
@@ -195,7 +195,7 @@ jobs:
           NOTES=$(git log -1 --pretty=%B)
           gh release create "v$VERSION" "sudoku-$VERSION.apk" \
             --target "$GITHUB_SHA" \
-            --title "Sudoku $VERSION" \
+            --title "Slavdoku $VERSION" \
             --notes "$NOTES" \
             --latest
 
