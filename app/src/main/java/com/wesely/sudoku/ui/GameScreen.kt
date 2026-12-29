@@ -68,6 +68,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -461,6 +464,13 @@ private fun WinDialog(u: GameUi, onHome: () -> Unit, onNext: () -> Unit) {
 private fun RulesDialog(u: GameUi, settings: Settings, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
+        // A light shadow lifts the card off the board behind it.
+        modifier = Modifier.shadow(
+            elevation = 12.dp,
+            shape = AlertDialogDefaults.shape,
+            ambientColor = Color.Black.copy(alpha = 0.25f),
+            spotColor = Color.Black.copy(alpha = 0.25f),
+        ),
         icon = { Icon(Icons.Outlined.Info, null) },
         title = { Text("${u.variant.displayName} rules") },
         text = {
