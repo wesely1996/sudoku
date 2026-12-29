@@ -70,6 +70,7 @@ class GameViewModel(
                 puzzle,
                 revealMistakes = settings.showMistakes,
                 autoRemoveNotes = settings.autoRemoveNotes,
+                fastInput = settings.fastInput,
             )
             val saved = if (kind == GameKind.DAILY) store.savedDaily.value else store.savedLevel(v)
             val matches = saved != null && saved.difficulty == d.id && saved.variant == v.id &&
@@ -143,7 +144,12 @@ class GameViewModel(
 
     fun refreshSettings() {
         val s = store.settings.value
-        _ui.update { it?.copy(game = it.game.copy(revealMistakes = s.showMistakes, autoRemoveNotes = s.autoRemoveNotes)) }
+        _ui.update {
+            it?.copy(
+                game = it.game.copy(revealMistakes = s.showMistakes, autoRemoveNotes = s.autoRemoveNotes)
+                    .withFastInput(s.fastInput),
+            )
+        }
     }
 
     private fun act(transform: (GameState) -> GameState) {
@@ -159,8 +165,8 @@ class GameViewModel(
         }
     }
 
-    fun select(i: Int) = act { it.select(i) }
-    fun input(d: Int) = act { it.input(d) }
+    fun select(i: Int) = act { it.tapCell(i) }
+    fun input(d: Int) = act { it.tapDigit(d) }
     fun erase() = act { it.erase() }
     fun undo() = act { it.undo() }
     fun hint() = act { it.hint() }
@@ -174,7 +180,7 @@ class GameViewModel(
         val result = store.recordWin(
             kind, ui.variant, ui.difficulty, index, ui.date, accumulatedMs, ui.game.mistakes, ui.game.hints,
         )
-        _ui.value = ui.copy(elapsedMs = accumulatedMs, win = result, game = ui.game.copy(selected = null))
+        _ui.value = ui.copy(elapsedMs = accumulatedMs, win = result, game = ui.game.copy(selected = null, activeDigit = null))
     }
 
     private fun save() {

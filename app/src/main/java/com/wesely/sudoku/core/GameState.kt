@@ -20,6 +20,10 @@ data class GameState(
     /** When mistakes are not shown, a wrong number still clears notes so it doesn't give itself away. */
     val revealMistakes: Boolean = true,
     val autoRemoveNotes: Boolean = true,
+    /** Fast input (number first): a tapped number stays selected and fills every cell tapped next. */
+    val fastInput: Boolean = false,
+    /** The number selected in fast input, if any. Not saved, like [selected]. */
+    val activeDigit: Int? = null,
 ) {
     fun isGiven(i: Int) = puzzle.givens[i] != 0
     fun isLocked(i: Int) = isGiven(i) || i in hinted
@@ -41,6 +45,36 @@ data class GameState(
     fun select(i: Int) = copy(selected = i)
 
     fun toggleNotesMode() = copy(notesMode = !notesMode)
+
+    /** The number the board highlights: the fast-input number, else the selected cell's value. */
+    val highlightedDigit: Int get() = activeDigit ?: selected?.let { values[it] } ?: 0
+
+    /**
+     * A tap on number [d]. Normally it fills the selected cell. In fast input it selects [d]
+     * instead, until another number is tapped (tapping [d] again deselects it).
+     */
+    fun tapDigit(d: Int): GameState {
+        if (!fastInput) return input(d)
+        if (d !in 1..puzzle.size) return this
+        return copy(activeDigit = if (activeDigit == d) null else d)
+    }
+
+    /**
+     * A tap on cell [i]. It always selects the cell. In fast input with a number selected it also
+     * fills the cell with that number (or toggles the note in notes mode); tapping a cell that
+     * already holds the number clears it. The number is deselected once all of it is placed.
+     */
+    fun tapCell(i: Int): GameState {
+        val d = activeDigit
+        val picked = select(i)
+        if (!fastInput || d == null || isLocked(i)) return picked
+        if (!notesMode && values[i] == d) return picked.erase()
+        val next = picked.input(d)
+        return if (!notesMode && next.remaining(d) == 0) next.copy(activeDigit = null) else next
+    }
+
+    /** Applies the fast input setting; turning it off clears the selected number. */
+    fun withFastInput(enabled: Boolean) = copy(fastInput = enabled, activeDigit = activeDigit.takeIf { enabled })
 
     fun input(d: Int): GameState {
         val i = selected ?: return this

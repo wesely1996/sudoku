@@ -83,7 +83,14 @@ fun SudokuBoard(
                             .semantics {
                                 contentDescription = cellDescription(game, i, settings.showMistakes)
                                 selected = game.selected == i
-                                onClick(label = "Select") { onSelect(i); true }
+                                val digit = game.activeDigit
+                                val label = when {
+                                    digit == null || game.isLocked(i) -> "Select"
+                                    game.notesMode -> "Toggle note $digit"
+                                    game.values[i] == digit -> "Clear $digit"
+                                    else -> "Place $digit"
+                                }
+                                onClick(label = label) { onSelect(i); true }
                             }
                     )
                 }
@@ -127,7 +134,8 @@ private fun DrawScope.drawBoard(
     drawRoundRect(colors.background, cornerRadius = radius)
 
     val sel = game.selected
-    val selValue = sel?.let { game.values[it] } ?: 0
+    // In fast input the selected number is highlighted everywhere, else the selected cell's number.
+    val selValue = game.highlightedDigit
 
     // Cell backgrounds
     val backgrounds = Array(p.cells) { colors.background }
