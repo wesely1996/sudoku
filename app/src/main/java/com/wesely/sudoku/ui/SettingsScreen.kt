@@ -24,9 +24,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -62,6 +59,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.wesely.sudoku.core.Reminder
 import com.wesely.sudoku.reminder.DailyReminder
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import kotlinx.coroutines.launch
 
 @Composable
@@ -84,18 +86,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
         ) {
             Column(Modifier.widthIn(max = 520.dp)) {
                 SettingsSection("Appearance") {
-                    Text("Theme", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        ThemeMode.entries.forEachIndexed { i, mode ->
-                            SegmentedButton(
-                                selected = settings.theme == mode,
-                                onClick = { update { it.copy(theme = mode) } },
-                                shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
-                            ) {
-                                Text(mode.name.lowercase().replaceFirstChar { it.uppercase() })
-                            }
-                        }
-                    }
+                    ThemeDropdown(settings.theme) { mode -> update { it.copy(theme = mode) } }
                 }
                 SettingsSection("Gameplay") {
                     Toggle("Show mistakes", "Mark numbers that break a rule in red. Only moves that break a rule count as mistakes, shown or not", settings.showMistakes) { v ->
@@ -268,5 +259,34 @@ private fun ReminderSettings(app: SudokuApp, settings: Settings) {
             },
             dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Cancel") } },
         )
+    }
+}
+
+private val ThemeMode.label: String get() = name.lowercase().replaceFirstChar { it.uppercase() }
+
+/** Theme picker: a dropdown (System, Light, Dark, Pink), like the one on the Statistics screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeDropdown(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = current.label,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Theme") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            ThemeMode.entries.forEach { mode ->
+                DropdownMenuItem(
+                    text = { Text(mode.label) },
+                    onClick = { onPick(mode); expanded = false },
+                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                )
+            }
+        }
     }
 }
