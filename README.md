@@ -10,8 +10,9 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 
 ## Features
 
-- **4 variants**, picked with `<  CLASSIC  >` on the home screen:
+- **5 variants**, picked with `<  CLASSIC  >` on the home screen:
   - **Classic**: 9×9 with rows, columns and 3×3 boxes.
+  - **Mini**: 6×6 with digits 1–6 and boxes of 2 rows × 3 columns. Quick games, good for learning.
   - **Jigsaw**: 12×12 with digits 1–12 and irregular regions.
   - **Killer**: 9×9 with dashed cages. Each cage's digits add up to its sum and don't repeat.
   - **Diagonal X**: 9×9 where both shaded diagonals also hold 1–9.
@@ -25,6 +26,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
   | Diagonal X | 6 min | 8 min | 12 min | 17 min |
   | Killer | 12 min | 15 min | 20 min | 30 min |
   | Jigsaw 12×12 | 12 min | 16 min | 22 min | 30 min |
+  | Mini 6×6 | 2 min | 3 min | 4 min | 5 min |
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
 - **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
@@ -33,7 +35,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
 - **Screen readers**: TalkBack reads every cell (position, number or notes, given/hint/wrong, cage sum, diagonal) and can select it.
-- **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips).
+- **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips; Mini has a short 5-lesson course).
   - Each step fits on one screen without scrolling, with a collapsible explanation.
   - Tasks give feedback in a popup that closes after 3 seconds or on tap. "Show me" reveals the answer.
   - You can leave at any time and continue later, or go back to any lesson you've reached.
@@ -54,7 +56,7 @@ Everything is stored on the phone, in the app's private storage: settings, stati
 | `app/src/test/` | Unit tests (packs, game logic, daily, stars, tutorial) |
 | `app/src/main/assets/puzzles/<variant>/` | Bundled puzzle packs, one file per difficulty |
 | `tools/generate_puzzles.py` | Generates the Classic packs (`python3 tools/generate_puzzles.py`) |
-| `tools/VariantGenerator.java` | Generates the Jigsaw, Killer and Diagonal X packs (`java tools/VariantGenerator.java`) |
+| `tools/VariantGenerator.java` | Generates the Jigsaw, Killer, Diagonal X and Mini packs (`java tools/VariantGenerator.java`) |
 | `branding/logo.png` | Source logo of the app; launcher icons are derived from it |
 | `branding/nightlight_studio.png`, `branding/nightlight_emblem.png` | Nightlight Studio logo (with and without the name). `studio_emblem` in the app is made from the emblem |
 | `.github/workflows/android.yml` | CI/CD |

@@ -21,6 +21,7 @@ object Stars {
         Variant.DIAGONAL to intArrayOf(6, 8, 12, 17),
         Variant.KILLER to intArrayOf(12, 15, 20, 30),
         Variant.JIGSAW to intArrayOf(12, 16, 22, 30),
+        Variant.MINI to intArrayOf(2, 3, 4, 5),
     )
 
     fun fastMinutes(v: Variant, d: Difficulty): Int = FAST_MINUTES.getValue(v)[d.ordinal]

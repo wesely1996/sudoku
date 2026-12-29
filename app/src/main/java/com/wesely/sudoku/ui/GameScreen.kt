@@ -326,7 +326,8 @@ private fun NumberPad(u: GameUi, onDigit: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in rows) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (d in row) DigitKey(u, d, if (n > 9) 1.25f else 0.72f, onDigit)
+                // 6 keys (Mini) get square keys, 9 tall ones, 12 (two rows of 6) wide ones.
+                for (d in row) DigitKey(u, d, if (n > 9) 1.25f else if (n < 9) 1f else 0.72f, onDigit)
             }
         }
     }

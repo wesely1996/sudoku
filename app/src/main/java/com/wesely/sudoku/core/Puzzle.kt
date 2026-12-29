@@ -16,7 +16,8 @@ enum class Variant(val id: String, val label: String, val description: String) {
     CLASSIC("classic", "CLASSIC", "9×9 · rows, columns and boxes"),
     JIGSAW("jigsaw", "JIGSAW", "12×12 · irregular regions"),
     KILLER("killer", "KILLER", "Cage sums · no repeats in a cage"),
-    DIAGONAL("diagonal", "DIAGONAL X", "Both diagonals hold 1–9 too");
+    DIAGONAL("diagonal", "DIAGONAL X", "Both diagonals hold 1–9 too"),
+    MINI("mini", "MINI", "6×6 · numbers 1–6, boxes of 2×3");
 
     /** "Classic", "Jigsaw", "Killer", "Diagonal X" for running text. */
     val displayName: String
@@ -24,6 +25,12 @@ enum class Variant(val id: String, val label: String, val description: String) {
 
     companion object {
         fun fromId(id: String?): Variant = entries.firstOrNull { it.id == id } ?: CLASSIC
+
+        /**
+         * Order of the variant selector: Mini, the beginner variant, right after Classic. The enum
+         * order itself is fixed: the daily challenge draws its picks in that order.
+         */
+        val menuOrder: List<Variant> = listOf(CLASSIC, MINI, JIGSAW, KILLER, DIAGONAL)
     }
 }
 
@@ -100,7 +107,11 @@ class Puzzle(
         private const val BASE62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
         fun standardBoxes(size: Int): IntArray {
-            val (bh, bw) = if (size == 12) 3 to 4 else 3 to 3
+            val (bh, bw) = when (size) {
+                12 -> 3 to 4
+                6 -> 2 to 3
+                else -> 3 to 3
+            }
             return IntArray(size * size) { i -> (i / size / bh) * (size / bw) + (i % size) / bw }
         }
 
@@ -112,6 +123,7 @@ class Puzzle(
             return when (variant) {
                 Variant.CLASSIC -> Puzzle(9, digits(parts[0]), digits(parts[1]))
                 Variant.DIAGONAL -> Puzzle(9, digits(parts[0]), digits(parts[1]), diagonals = true)
+                Variant.MINI -> Puzzle(6, digits(parts[0]), digits(parts[1]))
                 Variant.JIGSAW -> Puzzle(
                     12, digits(parts[0]), digits(parts[1]),
                     regions = IntArray(144) { parts[2][it] - 'a' },

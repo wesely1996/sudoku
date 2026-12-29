@@ -46,6 +46,7 @@ object Tutorials {
             Variant.DIAGONAL -> b.diagonal()
             Variant.JIGSAW -> b.jigsaw()
             Variant.KILLER -> b.killer()
+            Variant.MINI -> b.mini()
         }
     }
 
@@ -103,7 +104,12 @@ object Tutorials {
 
         fun notesLesson(): Lesson = Lesson("Notes", "Pencil in the numbers a cell could still be") {
             val c = cell(4, 4)
-            val g = schematic(mapOf(c to listOf(1, 4, 7), cell(4, 0) to listOf(2, 5), cell(0, 4) to listOf(3, 9)), n)
+            // Only digits that exist on this board (1-6 on Mini).
+            val g = if (n < 9) {
+                schematic(mapOf(c to listOf(1, 4, 6), cell(4, 0) to listOf(2, 5), cell(0, 4) to listOf(3, 6)), n)
+            } else {
+                schematic(mapOf(c to listOf(1, 4, 7), cell(4, 0) to listOf(2, 5), cell(0, 4) to listOf(3, 9)), n)
+            }
             listOf(
                 TutorialStep(
                     "When a cell isn't obvious yet, write its possible numbers in small: these are notes " +
@@ -119,6 +125,23 @@ object Tutorials {
                 ),
             )
         }
+
+        // ------------------------------------------------------------------------ mini ----
+
+        /** 6×6: the singles cover almost every Mini puzzle, so the course stays short. */
+        fun mini(): List<Lesson> = listOf(
+            rulesLesson("Each row, column and 2×3 box holds 1–6 exactly once"),
+            nakedSingleLesson(),
+            hiddenSingleLesson("box"),
+            notesLesson(),
+            tipsLesson(
+                "Mini is the quickest way to learn: the same rules as Classic on a 6×6 grid with numbers 1–6.",
+                "The boxes are 2 rows by 3 columns, so check each box's two rows carefully.",
+                "Almost every Mini puzzle can be solved with only-one-number and only-one-place steps.",
+                "When Mini feels easy, try Classic: everything you learned here works there too.",
+                "A hint fills one cell for you, but costs a star.",
+            ),
+        )
 
         // --------------------------------------------------------------------- classic ----
 
@@ -156,7 +179,7 @@ object Tutorials {
                             "The thick lines mark irregular regions of $n cells. Each region holds $digits exactly once as well. " +
                                 "Regions twist and turn, so follow the thick lines carefully."
                         } else {
-                            "And so does every 3×3 box, outlined by the thick lines."
+                            "And so does every ${if (n == 6) "2×3" else "3×3"} box, outlined by the thick lines."
                         },
                         full(p), region.toSet(),
                     )
