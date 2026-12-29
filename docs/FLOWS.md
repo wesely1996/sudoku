@@ -114,10 +114,10 @@ flowchart TD
     Mode -- no --> Same{"already d?"}
     Same -- yes --> Ignore
     Same -- no --> Place["set value d · clear cell notes · push undo"]
-    Place --> Wrong{"d ≠ solution?"}
+    Place --> Wrong{"d breaks a rule? (isConflict)<br/>same number in a row, column,<br/>box/region or diagonal, or a killer<br/>cage repeat / impossible sum"}
     Wrong -- yes --> Mistake["mistakes + 1<br/>(always counted; 'Show mistakes'<br/>only controls the red colour)"]
     Wrong -- no --> AutoNotes
-    Mistake --> AutoNotes{"auto-remove notes on<br/>and (correct or mistakes hidden)?"}
+    Mistake --> AutoNotes{"auto-remove notes on<br/>and (no conflict or mistakes hidden)?"}
     AutoNotes -- yes --> Clear["remove note d from all peers"]
     AutoNotes -- no --> Done
     Clear --> Done["isSolved? → Won"]
@@ -150,6 +150,10 @@ The active number isn't saved (like the selection). Turning fast input off clear
 
 Other actions:
 - **Erase:** clears the value and notes of an unlocked cell.
+- **Mistakes:** only a move that breaks a rule is a mistake. A number that differs from the solution but breaks no rule
+  isn't counted or marked; it shows up once it clashes with another number, and the puzzle isn't solved until every
+  cell matches the solution. Red marks every cell of a clash (a given in a clash keeps its colour on a red background).
+  The number pad counts every placed number, so it doesn't give away wrong ones either.
 - **Undo:** restores the last snapshot of values, notes and hinted cells, up to 200 steps. Mistakes and hints aren't undone.
 - **Hint:** fills the selected cell, or the first wrong or empty cell, with the solution and locks it. Hints count +1.
 

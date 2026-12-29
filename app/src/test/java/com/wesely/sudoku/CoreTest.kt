@@ -144,10 +144,11 @@ class CoreTest {
         val p = pack(Difficulty.EASY).first()
         val empty = (0 until 81).first { p.givens[it] == 0 }
         var g = GameState(p).select(empty)
-        val wrong = (1..9).first { it != p.solution[empty] }
+        // A number already in the cell's row breaks a rule: a mistake.
+        val wrong = p.peers[empty].map { p.givens[it] }.first { it != 0 }
         g = g.input(wrong)
         assertEquals(1, g.mistakes)
-        assertTrue(g.isWrong(empty))
+        assertTrue(g.isConflict(empty))
         g = g.undo()
         assertEquals(0, g.values[empty])
         assertEquals(1, g.mistakes)
@@ -221,7 +222,7 @@ class CoreTest {
     fun mistakesCountEvenWhenHidden() {
         val p = pack(Difficulty.EASY).first()
         val empty = (0 until 81).first { p.givens[it] == 0 }
-        val wrong = (1..9).first { it != p.solution[empty] }
+        val wrong = p.peers[empty].map { p.givens[it] }.first { it != 0 }
         val g = GameState(p, revealMistakes = false).select(empty).input(wrong)
         assertEquals(1, g.mistakes)
     }

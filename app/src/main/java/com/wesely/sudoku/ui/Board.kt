@@ -109,7 +109,7 @@ fun cellDescription(game: GameState, i: Int, showMistakes: Boolean): String {
     when {
         v != 0 && game.isGiven(i) -> parts += "given"
         v != 0 && i in game.hinted -> parts += "hint"
-        v != 0 && showMistakes && game.isWrong(i) -> parts += "wrong"
+        v != 0 && showMistakes && game.isConflict(i) -> parts += "breaks a rule"
     }
     if (v == 0 && game.notes[i] != 0) {
         parts += "notes " + (1..p.size).filter { game.hasNote(i, it) }.joinToString(", ")
@@ -144,7 +144,7 @@ private fun DrawScope.drawBoard(
         val bg: Color? = when {
             i in correct -> colors.correct
             i == sel -> colors.selected
-            settings.showMistakes && game.isWrong(i) -> colors.wrongBackground
+            settings.showMistakes && game.isConflict(i) -> colors.wrongBackground
             i in highlight -> colors.lesson
             settings.highlightSameNumbers && selValue != 0 && v == selValue -> colors.sameNumber
             settings.highlightArea && sel != null && p.sameUnit(i, sel) -> colors.area
@@ -199,7 +199,7 @@ private fun DrawScope.drawBoard(
         if (v != 0) {
             val color = when {
                 game.isGiven(i) -> colors.given
-                settings.showMistakes && game.isWrong(i) -> colors.wrong
+                settings.showMistakes && game.isConflict(i) -> colors.wrong
                 else -> colors.entered
             }
             val weight = if (game.isGiven(i)) FontWeight.ExtraBold else FontWeight.SemiBold

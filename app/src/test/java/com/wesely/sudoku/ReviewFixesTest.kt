@@ -61,10 +61,10 @@ class ReviewFixesTest {
         )
         val noted = g.select(empty).toggleNotesMode().input(4).input(1)
         assertTrue(cellDescription(noted, empty, true).endsWith("empty, notes 1, 4"))
-        val wrongDigit = (1..9).first { it != p.solution[empty] }
+        val wrongDigit = p.peers[empty].map { p.givens[it] }.first { it != 0 }
         val wrong = g.select(empty).input(wrongDigit)
-        assertTrue(cellDescription(wrong, empty, showMistakes = true).endsWith("$wrongDigit, wrong"))
-        assertFalse(cellDescription(wrong, empty, showMistakes = false).contains("wrong"))
+        assertTrue(cellDescription(wrong, empty, showMistakes = true).endsWith("$wrongDigit, breaks a rule"))
+        assertFalse(cellDescription(wrong, empty, showMistakes = false).contains("breaks a rule"))
         val killer = GameState(first(Variant.KILLER, Difficulty.EXPERT))
         assertTrue(cellDescription(killer, 0, true).contains("cage sum "))
         assertTrue(cellDescription(GameState(first(Variant.DIAGONAL)), 0, true).endsWith("on a diagonal"))
