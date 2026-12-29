@@ -10,7 +10,7 @@ Slavdoku is a free, clean, modern Sudoku game that works completely offline. No 
 Each variant has Easy, Medium, Hard and Expert packs of 1,000 puzzles, sorted from easiest to hardest. Every puzzle has exactly one solution.
 
 <b>Daily challenge</b>
-One new puzzle every day, picked from the variant and difficulty you play the most. Keep your streak going.
+One new puzzle every day, picked from the variant and difficulty you play the most. Keep your streak going, with an optional reminder at the time you choose.
 
 <b>Stars for every solve</b>
 ★ solve it ★★ without hints ★★★ without mistakes ★★★★ beat the time for the variant and difficulty.

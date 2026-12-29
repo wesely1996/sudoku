@@ -1,3 +1,4 @@
-• New variant: Mini 6×6, quick games with numbers 1–6 and its own How to play
-• Fast input (Settings): pick a number once, then tap cells to fill them
-• The 4th star now has a fair time limit for each variant and difficulty
+• Daily reminder: a notification when today's challenge is waiting (turn it off or pick the time in Settings)
+• Rules button during games, and a clearer dark theme
+• Mistakes now only count when a number breaks a rule
+• New variant: Mini 6×6, quick games with numbers 1–6

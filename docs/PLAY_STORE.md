@@ -6,7 +6,7 @@ The app comes in two builds (Gradle product flavors, dimension `distribution`):
 |---|---|---|
 | Where | APK on GitHub Releases | Bundle (`.aab`) on Google Play |
 | Updates | Download a newer APK by hand | Google Play |
-| Permissions | None | None |
+| Permissions | `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` (daily reminder) | same |
 | Signing | `SIGNING_*` secrets (or the committed debug key) | `PLAY_UPLOAD_*` secrets (upload key; Google re-signs with the app signing key) |
 | Gradle | `assembleGithubRelease` | `bundlePlayRelease` |
 
@@ -113,4 +113,4 @@ Play needs a higher `versionCode` for every upload. CI uses the workflow run num
 - Android App Bundle, minified with R8 (the mapping file comes with each bundle for readable crash reports).
 - No native code, so the 16 KB page size requirement doesn't apply.
 - No `REQUEST_INSTALL_PACKAGES` and no self-updating in the Play build, as Play's Device and Network Abuse policy requires.
-- No permissions at all, so there are no permission declarations to fill in.
+- Only normal permissions (notifications and boot-completed for the daily reminder), so there are no permission declarations to fill in. Exact alarms aren't used.

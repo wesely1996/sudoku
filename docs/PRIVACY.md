@@ -25,7 +25,7 @@ This data is stored only in the app's private storage on your device. It is neve
 
 The game itself works fully offline.
 
-The app never connects to the internet and asks for no permissions. On Google Play, Google Play installs the updates. The APK on GitHub Releases is the same app; you update it by downloading a newer APK yourself.
+The app never connects to the internet. It only asks for permission to show notifications (for the optional daily challenge reminder, which you can turn off in Settings) and to re-schedule that reminder after your phone restarts. The reminder is created on your device; nothing is sent anywhere. On Google Play, Google Play installs the updates. The APK on GitHub Releases is the same app; you update it by downloading a newer APK yourself.
 
 ## Children
 

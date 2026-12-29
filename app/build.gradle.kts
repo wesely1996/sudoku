@@ -65,7 +65,7 @@ android {
         }
     }
 
-    // Two ways the app is distributed (see docs/PLAY_STORE.md). Same app, no permissions in either:
+    // Two ways the app is distributed (see docs/PLAY_STORE.md). Same app and permissions (daily reminder only):
     //  - github: the APK on GitHub Releases, installed and updated by hand.
     //  - play:   the Google Play bundle; Google Play installs the updates.
     flavorDimensions += "distribution"

@@ -116,6 +116,15 @@ class AppStore(context: Context) {
     fun pickOn(date: LocalDate): Daily.Pick =
         _dailyPicks.value[date.toString()]?.let(Daily.Pick::fromKey) ?: Daily.uniformPick(date)
 
+    /** Current daily-challenge streak: counts only while the last win was today or yesterday. */
+    fun dailyStreak(today: LocalDate = LocalDate.now()): Int = _stats.value[StatsCategory.DAILY.key]?.let { s ->
+        val last = s.lastWinDate?.let(LocalDate::parse)
+        if (last == today || last == today.minusDays(1)) s.currentStreak else 0
+    } ?: 0
+
+    /** True when today's daily challenge is solved. */
+    fun dailySolved(today: LocalDate = LocalDate.now()): Boolean = _daily.value.containsKey(today.toString())
+
     fun updateSettings(transform: (Settings) -> Settings) {
         _settings.value = transform(_settings.value)
         write("settings", Settings.serializer(), _settings.value)

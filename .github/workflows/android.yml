@@ -1,7 +1,7 @@
 name: Android CI/CD
 
 # Two flavors (see docs/PLAY_STORE.md): github (APK for GitHub Releases) and play (bundle for
-# Google Play). Same app, no permissions; updates come from Google Play.
+# Google Play). Same app; updates come from Google Play.
 #
 # Feature branches      -> dev APKs of both flavors (debug builds), kept for 7 days.
 # Merge (push) to main    -> signed github APK published as a GitHub Release, plus a signed

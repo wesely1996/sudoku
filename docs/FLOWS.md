@@ -221,6 +221,28 @@ flowchart TD
   `Daily.uniformPick` (the version 1.2.0 rule, which only ever draws the four 1.2.0 variants, never Mini) for days from before picks were stored.
 - **Determinism:** the same date and weights always give the same daily. Don't change the seed or the order of draws.
 
+### Daily reminder
+
+`core/Reminder.kt` (when and what), `reminder/DailyReminder.kt` (Android: channel, alarm, notification, receivers).
+
+```mermaid
+flowchart TD
+    Start["app start · reminder setting or time changed<br/>· boot / app update / clock or time zone change"] --> On{"Settings.dailyReminder?"}
+    On -- no --> Cancel["cancel the alarm"]
+    On -- yes --> Alarm["inexact alarm (setAndAllowWhileIdle)<br/>at Reminder.next(now, reminderMinute)<br/>= today at that time, else tomorrow"]
+    Alarm --> Fire["DailyReminderReceiver"]
+    Fire --> Check{"reminder on, notifications allowed<br/>and today's daily not solved?"}
+    Check -- yes --> Notify["notification: today's variant · difficulty<br/>(+ streak); tap → game/daily"]
+    Check -- no --> Skip["nothing"]
+    Notify & Skip --> Again["schedule tomorrow's alarm"]
+```
+
+- **Permission:** Android 13+ needs `POST_NOTIFICATIONS`. The app asks once on first launch (`notificationsAsked`); a
+  refusal turns the reminder off. Turning it on in Settings asks again; if Android blocks notifications, Settings says
+  so and links to the app's notification settings.
+- **No network:** the notification is local. `RECEIVE_BOOT_COMPLETED` only re-schedules the alarm after a reboot.
+- **Opening:** the notification starts `MainActivity` with `open_daily`, which navigates to `game/daily`.
+
 ---
 
 ## 6. Statistics, stars and progress
@@ -308,7 +330,7 @@ Everything lives in one `SharedPreferences` file (`sudoku`) as JSON, written by 
 
 | Key | Content |
 | --- | --- |
-| `settings` | theme, gameplay toggles, selected variant |
+| `settings` | theme, gameplay toggles, selected variant, daily reminder on/off and time (`reminderMinute`), `notificationsAsked` |
 | `stats` | `CategoryStats` per bucket: `v:overall`, `v:easy` … `v:expert`, and the shared `daily` |
 | `progress` | `v:difficulty` → level index → best time |
 | `stars` | `v:difficulty` → level index → best stars; `daily` → date → stars |
