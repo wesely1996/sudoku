@@ -76,21 +76,18 @@ data class GameState(
     val highlightedDigit: Int get() = activeDigit ?: selected?.let { values[it] } ?: 0
 
     /**
-     * A tap on number [d]. Normally it fills the selected cell. In fast input:
-     * - with a number active, [d] becomes the active number; tapping the active number again
-     *   deselects it (and the cell), so the next taps work as without fast input;
-     * - with no number active, it fills the selected cell like without fast input, or, when no
-     *   cell is selected, makes [d] the active number.
+     * A tap on number [d]. Normally it fills the selected cell. In fast input it always becomes
+     * the active (highlighted) number, and if an empty cell was selected it also goes there.
+     * Tapping the active number again deselects it and the cell, so cells can be selected
+     * without filling them.
      */
     fun tapDigit(d: Int): GameState {
         if (!fastInput) return input(d)
         if (d !in 1..puzzle.size) return this
-        return when {
-            activeDigit == d -> copy(activeDigit = null, selected = null)
-            activeDigit != null -> copy(activeDigit = d)
-            selected != null -> input(d)
-            else -> copy(activeDigit = d)
-        }
+        if (activeDigit == d) return copy(activeDigit = null, selected = null)
+        val target = selected?.takeIf { activeDigit == null && values[it] == 0 && !isLocked(it) }
+        val placed = if (target != null) input(d) else this
+        return if (!notesMode && placed.remaining(d) == 0) placed.copy(activeDigit = null) else placed.copy(activeDigit = d)
     }
 
     /**
@@ -99,9 +96,6 @@ data class GameState(
      * already holds the number clears it. The number is deselected once all of it is placed.
      */
     fun tapCell(i: Int): GameState {
-        // Fast input with no number active: tapping the selected cell again unselects it, so the
-        // next number tap picks a number instead of filling the cell.
-        if (fastInput && activeDigit == null && selected == i) return copy(selected = null)
         val d = activeDigit
         val picked = select(i)
         if (!fastInput || d == null || isLocked(i)) return picked

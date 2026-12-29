@@ -478,9 +478,9 @@ private fun RulesDialog(u: GameUi, settings: Settings, onClose: () -> Unit) {
                 val lines = VariantRules.rules(u.variant) + VariantRules.scoring(u.variant, u.difficulty) +
                     if (settings.fastInput) {
                         listOf(
-                            "Fast input is on: tap a number, then tap cells to fill them. Tap the number again " +
-                                "to deselect it; then tap a cell and a number as usual. Tap a selected cell " +
-                                "again to unselect it and pick a number first again.",
+                            "Fast input is on: tap a number (it stays highlighted), then tap cells to fill " +
+                                "them. If an empty cell is selected, the number goes there too. Tap the number " +
+                                "again to deselect it and select cells without filling them.",
                         )
                     } else {
                         emptyList()

@@ -25,7 +25,7 @@ Interactive How to play lessons for every variant teach the rules and the solvin
 • Optional mistake marking and auto-removed notes
 • Timer you can hide, pause any time
 • Statistics per variant and difficulty: best and average times, win rate, streaks and stars
-• Light and dark theme
+• Light, dark and pink themes
 • Works with TalkBack
 
 <b>Completely free</b>

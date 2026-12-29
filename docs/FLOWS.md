@@ -135,14 +135,11 @@ flowchart TD
     FastD -- no --> Input["input(d) on the selected cell<br/>(diagram above)"]
     FastD -- yes --> SameD{"d already the<br/>active number?"}
     SameD -- yes --> Off["active number = none<br/>and no cell selected"]
-    SameD -- no --> AnyD{"another number active?"}
-    AnyD -- yes --> On["active number = d<br/>(key shown filled, d highlighted on the board)"]
-    AnyD -- no --> SelD{"a cell selected?"}
-    SelD -- yes --> Input
+    SameD -- no --> SelD{"no number active and an empty,<br/>editable cell selected?"}
+    SelD -- yes --> PutD["input(d) there"]
     SelD -- no --> On
-    TC["cell i tapped"] --> Again{"fast input, no active number<br/>and i already selected?"}
-    Again -- yes --> Unsel["unselect i<br/>(next number tap picks a number)"]
-    Again -- no --> SelectI["select i"]
+    PutD --> On["active number = d<br/>(key shown filled, d highlighted on the board;<br/>none if all of d is placed)"]
+    TC["cell i tapped"] --> SelectI["select i"]
     SelectI --> FastC{"fast input and an<br/>active number d,<br/>cell not locked?"}
     FastC -- no --> Stop["just selected"]
     FastC -- yes --> Notes{"notes mode?"}
@@ -155,8 +152,8 @@ flowchart TD
     AllD -- no --> Keep["d stays active"]
 ```
 
-So with fast input on, deselecting the number (tap it again) switches to cell first: tap a cell, then a number, as
-without fast input. Tapping the selected cell again unselects it, and the next number tap picks a number again.
+So with fast input on, picking a number always shows which one is active. Deselecting it (tap it again) lets cells be
+selected without filling them; picking a number then fills the selected cell if it's empty and makes it active again.
 The active number isn't saved (like the selection). Turning fast input off clears it, and winning clears it.
 
 Other actions:

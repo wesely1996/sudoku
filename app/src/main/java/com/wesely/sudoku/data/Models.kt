@@ -5,7 +5,7 @@ import com.wesely.sudoku.core.Variant
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK, PINK }
 
 @Serializable
 data class Settings(
