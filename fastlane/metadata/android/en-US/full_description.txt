@@ -12,7 +12,7 @@ Each variant has Easy, Medium, Hard and Expert packs of 1,000 puzzles, sorted fr
 One new puzzle every day, picked from the variant and difficulty you play the most. Keep your streak going.
 
 <b>Stars for every solve</b>
-★ solve it ★★ without hints ★★★ without mistakes ★★★★ under five minutes.
+★ solve it ★★ without hints ★★★ without mistakes ★★★★ beat the time for the variant and difficulty.
 Each level can be attempted once a week, so every star counts.
 
 <b>Learn as you play</b>

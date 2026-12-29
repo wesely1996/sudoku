@@ -177,14 +177,35 @@ class CoreTest {
 
     @Test
     fun starsBuildOnEachOther() {
+        val v = Variant.CLASSIC
+        val d = Difficulty.EASY
         val fast = 4 * 60_000L
         val slow = 12 * 60_000L
-        assertEquals(4, Stars.forResult(fast, hints = 0, mistakes = 0))
-        assertEquals(3, Stars.forResult(slow, hints = 0, mistakes = 0))
-        assertEquals(3, Stars.forResult(Stars.FAST_MS, hints = 0, mistakes = 0))
-        assertEquals(2, Stars.forResult(fast, hints = 0, mistakes = 1))
-        assertEquals(1, Stars.forResult(fast, hints = 1, mistakes = 0))
-        assertEquals(1, Stars.forResult(slow, hints = 2, mistakes = 3))
+        assertEquals(4, Stars.forResult(fast, hints = 0, mistakes = 0, v, d))
+        assertEquals(3, Stars.forResult(slow, hints = 0, mistakes = 0, v, d))
+        assertEquals(3, Stars.forResult(Stars.fastMs(v, d), hints = 0, mistakes = 0, v, d))
+        assertEquals(2, Stars.forResult(fast, hints = 0, mistakes = 1, v, d))
+        assertEquals(1, Stars.forResult(fast, hints = 1, mistakes = 0, v, d))
+        assertEquals(1, Stars.forResult(slow, hints = 2, mistakes = 3, v, d))
+    }
+
+    @Test
+    fun fourthStarTimeDependsOnVariantAndDifficulty() {
+        val table = mapOf(
+            Variant.CLASSIC to listOf(5, 7, 10, 15),
+            Variant.DIAGONAL to listOf(6, 8, 12, 17),
+            Variant.KILLER to listOf(12, 15, 20, 30),
+            Variant.JIGSAW to listOf(12, 16, 22, 30),
+        )
+        for ((v, minutes) in table) {
+            for (d in Difficulty.entries) {
+                assertEquals(minutes[d.ordinal], Stars.fastMinutes(v, d))
+            }
+        }
+        // 11 minutes: 3 stars on Classic Hard (10), 4 on Killer Easy (12).
+        val t = 11 * 60_000L
+        assertEquals(3, Stars.forResult(t, 0, 0, Variant.CLASSIC, Difficulty.HARD))
+        assertEquals(4, Stars.forResult(t, 0, 0, Variant.KILLER, Difficulty.EASY))
     }
 
     @Test
