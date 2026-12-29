@@ -16,6 +16,8 @@ data class Settings(
     val autoRemoveNotes: Boolean = true,
     val showTimer: Boolean = true,
     val keepScreenOn: Boolean = true,
+    /** Number first: a tapped number stays selected and fills every cell tapped next. */
+    val fastInput: Boolean = false,
     /** Variant selected on the home screen. */
     val variant: String = Variant.CLASSIC.id,
 )

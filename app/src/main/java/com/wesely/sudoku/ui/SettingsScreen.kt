@@ -97,6 +97,11 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                     Toggle("Auto-remove notes", "Clear notes when a number is placed", settings.autoRemoveNotes) { v ->
                         update { it.copy(autoRemoveNotes = v) }
                     }
+                    Toggle(
+                        "Fast input",
+                        "Pick a number first, then tap cells to fill them. The number stays selected until you pick another",
+                        settings.fastInput,
+                    ) { v -> update { it.copy(fastInput = v) } }
                     Toggle("Show timer", null, settings.showTimer) { v -> update { it.copy(showTimer = v) } }
                     Toggle("Keep screen on", "While playing", settings.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
                 }

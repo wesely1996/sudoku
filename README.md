@@ -22,6 +22,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 - **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
 - **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
+- **Fast input** (Settings, off by default): pick a number first, then tap cells to fill them. The number stays selected, shown filled and highlighted on the board, until you pick another one (tap it again to deselect). Tapping a cell that already holds it clears it. In notes mode it toggles notes.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
 - **Screen readers**: TalkBack reads every cell (position, number or notes, given/hint/wrong, cage sum, diagonal) and can select it.

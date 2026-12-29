@@ -124,6 +124,31 @@ flowchart TD
     Clear --> Done["isSolved? → Won"]
 ```
 
+This is `input(d)`. Taps go through `tapDigit` and `tapCell`, which depend on the **Fast input** setting
+(`Settings.fastInput`, copied into `GameState.fastInput`):
+
+```mermaid
+flowchart TD
+    TD["number d tapped"] --> FastD{"fast input?"}
+    FastD -- no --> Input["input(d) on the selected cell<br/>(diagram above)"]
+    FastD -- yes --> SameD{"d already the<br/>active number?"}
+    SameD -- yes --> Off["active number = none"]
+    SameD -- no --> On["active number = d<br/>(key shown filled, d highlighted on the board)"]
+    TC["cell i tapped"] --> SelectI["select i"]
+    SelectI --> FastC{"fast input and an<br/>active number d,<br/>cell not locked?"}
+    FastC -- no --> Stop["just selected"]
+    FastC -- yes --> Notes{"notes mode?"}
+    Notes -- yes --> Note["toggle note d (input)"]
+    Notes -- no --> Holds{"cell already holds d?"}
+    Holds -- yes --> EraseI["erase the cell"]
+    Holds -- no --> PlaceD["input(d)"]
+    PlaceD --> AllD{"all of d placed?"}
+    AllD -- yes --> OffD["active number = none"]
+    AllD -- no --> Keep["d stays active"]
+```
+
+The active number isn't saved (like the selection). Turning fast input off clears it, and winning clears it.
+
 Other actions:
 - **Erase:** clears the value and notes of an unlocked cell.
 - **Undo:** restores the last snapshot of values, notes and hinted cells, up to 200 steps. Mistakes and hints aren't undone.
