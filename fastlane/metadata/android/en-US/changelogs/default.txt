@@ -1,4 +1,4 @@
+• New pink theme
+• Fast input: the picked number is always highlighted
 • Daily reminder: a notification when today's challenge is waiting (turn it off or pick the time in Settings)
 • Rules button during games, and a clearer dark theme
-• Mistakes now only count when a number breaks a rule
-• New variant: Mini 6×6, quick games with numbers 1–6

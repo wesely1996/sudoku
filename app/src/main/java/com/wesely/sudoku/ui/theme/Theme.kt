@@ -80,6 +80,25 @@ private val DarkBoard = BoardColors(
     correct = Color(0xFF256C42),
 )
 
+// Pink theme: a light theme in rose tones, with the same contrast rules as the others.
+private val PinkBoard = BoardColors(
+    background = Color(0xFFFFFAFC),
+    thinLine = Color(0xFFEBC3D3),
+    thickLine = Color(0xFF8C1F50),
+    given = Color(0xFF4A0F2E),
+    entered = Color(0xFFC2185B),
+    wrong = Color(0xFFB71C1C),
+    wrongBackground = Color(0xFFFFD6D6),
+    selected = Color(0xFFF7B3CC),
+    area = Color(0xFFFCE4EE),
+    sameNumber = Color(0xFFF9CADC),
+    note = Color(0xFF8A5A70),
+    diagonal = Color(0xFFEFE2F7),
+    cage = Color(0xFF9C4A70),
+    lesson = Color(0xFFFFE9A8),
+    correct = Color(0xFFCDEFD6),
+)
+
 val LocalBoardColors = staticCompositionLocalOf { LightBoard }
 
 private val LightScheme = lightColorScheme(
@@ -103,6 +122,29 @@ private val LightScheme = lightColorScheme(
     outline = Color(0xFFCDD2DE),
     outlineVariant = Color(0xFFE3E6EE),
     error = LogoRed,
+)
+
+private val PinkScheme = lightColorScheme(
+    primary = Color(0xFFA8235E),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFD9E6),
+    onPrimaryContainer = Color(0xFF3E0021),
+    secondary = Color(0xFFD81B60),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFCE4EC),
+    onSecondaryContainer = Color(0xFF4A0F2E),
+    tertiary = Color(0xFF2E8B57),
+    background = Color(0xFFFFF2F7),
+    onBackground = Color(0xFF3B1B2A),
+    surface = Color.White,
+    onSurface = Color(0xFF3B1B2A),
+    surfaceVariant = Color(0xFFF9E1EA),
+    onSurfaceVariant = Color(0xFF7A4A60),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    outline = Color(0xFFE3B5C6),
+    outlineVariant = Color(0xFFF2D3DF),
+    error = Color(0xFFB71C1C),
 )
 
 private val DarkScheme = darkColorScheme(
@@ -142,14 +184,11 @@ val DigitStyle = TextStyle(fontWeight = FontWeight.Bold)
 
 @Composable
 fun SudokuTheme(mode: ThemeMode, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    CompositionLocalProvider(LocalBoardColors provides if (dark) DarkBoard else LightBoard) {
+    val dark = isDarkScheme(mode, isSystemInDarkTheme())
+    val pink = mode == ThemeMode.PINK
+    CompositionLocalProvider(LocalBoardColors provides if (pink) PinkBoard else if (dark) DarkBoard else LightBoard) {
         MaterialTheme(
-            colorScheme = if (dark) DarkScheme else LightScheme,
+            colorScheme = if (pink) PinkScheme else if (dark) DarkScheme else LightScheme,
             typography = AppTypography,
             content = content,
         )
@@ -158,6 +197,6 @@ fun SudokuTheme(mode: ThemeMode, content: @Composable () -> Unit) {
 
 fun isDarkScheme(mode: ThemeMode, systemDark: Boolean) = when (mode) {
     ThemeMode.SYSTEM -> systemDark
-    ThemeMode.LIGHT -> false
+    ThemeMode.LIGHT, ThemeMode.PINK -> false
     ThemeMode.DARK -> true
 }

@@ -32,10 +32,10 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 - **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
 - **Notes, undo, erase, hints**, red marking of numbers that break a rule, and highlighting of the same number and of the row/column/box.
-- **Fast input** (Settings, off by default): pick a number first, then tap cells to fill them. The number stays selected, shown filled and highlighted on the board, until you pick another one. Tap it again to deselect it: then you tap a cell and a number as without fast input, and tapping the selected cell again unselects it so you can pick a number first again. Tapping a cell that already holds the active number clears it. In notes mode it toggles notes.
+- **Fast input** (Settings, off by default): pick a number first, then tap cells to fill them. The picked number is always highlighted (filled key, and every copy on the board) and stays picked until you pick another one. If an empty cell is selected when you pick a number, it goes there too. Tap the number again to deselect it; then tapping cells only selects them. Tapping a cell that already holds the active number clears it. In notes mode it toggles notes.
 - **Rules while playing**: the ⓘ button in a game shows the variant's rules, what counts as a mistake and the stars, with this game's 4th-star time. The timer pauses while it's open.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
-- **Light/dark theme**, auto-save, and Continue for an unfinished game.
+- **Themes**: System, Light, Dark and Pink. Auto-save, and Continue for an unfinished game.
 - **Screen readers**: TalkBack reads every cell (position, number or notes, given/hint/wrong, cage sum, diagonal) and can select it.
 - **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips; Mini has a short 5-lesson course).
   - Each step fits on one screen without scrolling, with a collapsible explanation.

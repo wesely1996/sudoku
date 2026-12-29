@@ -83,23 +83,24 @@ class FastInputTest {
     }
 
     @Test
-    fun tappingTheActiveNumberAgainGoesBackToCellFirst() {
+    fun pickingANumberAlwaysHighlightsItAndDeselectingLetsCellsBeSelected() {
         val cell = empties.first()
         val other = empties[1]
-        // Number first: 3 is active.
-        var g = GameState(p, fastInput = true).tapDigit(3).tapCell(other)
-        // Tap 3 again: nothing active and no cell selected.
-        g = g.tapDigit(3)
-        assertNull(g.activeDigit)
-        assertNull(g.selected)
-        // Now it works as without fast input: select a cell, then tap its number.
-        g = g.tapCell(cell).tapDigit(p.solution[cell])
+        // Cell first: the number goes into the selected empty cell AND stays the active number.
+        var g = GameState(p, fastInput = true).tapCell(cell).tapDigit(p.solution[cell])
         assertEquals(p.solution[cell], g.values[cell])
+        assertEquals(p.solution[cell], g.activeDigit)
+        // Tap it again: nothing active and no cell selected.
+        g = g.tapDigit(p.solution[cell])
         assertNull(g.activeDigit)
-        assertEquals(cell, g.selected)
-        // Tap the selected cell again to unselect it; the next number becomes active again.
-        g = g.tapCell(cell)
         assertNull(g.selected)
-        assertEquals(4, g.tapDigit(4).activeDigit)
+        // Now tapping a cell only selects it.
+        g = g.tapCell(other)
+        assertEquals(other, g.selected)
+        assertEquals(0, g.values[other])
+        // A filled selected cell isn't overwritten when a number is picked.
+        val filled = g.tapCell(cell).tapDigit(4)
+        assertEquals(p.solution[cell], filled.values[cell])
+        assertEquals(4, filled.activeDigit)
     }
 }
