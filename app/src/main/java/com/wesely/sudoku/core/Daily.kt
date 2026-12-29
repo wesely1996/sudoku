@@ -35,6 +35,8 @@ object Daily {
     /** Share of all play given to each variant the player hasn't tried (split over Easy and Medium). */
     private const val UNPLAYED_SHARE = 0.05
 
+    private val V120_VARIANTS = listOf(Variant.CLASSIC, Variant.JIGSAW, Variant.KILLER, Variant.DIAGONAL)
+
     private fun rng(date: LocalDate) = Random(date.toEpochDay() * 7_919L + 104_729L)
 
     /**
@@ -76,7 +78,8 @@ object Daily {
     /** The pick of version 1.2.0 (same for everyone); used for days before picks were stored. */
     fun uniformPick(date: LocalDate): Pick {
         val rng = rng(date)
-        val variant = Variant.entries[rng.nextInt(Variant.entries.size)]
+        // The four variants that existed in 1.2.0, so old days keep their pick.
+        val variant = V120_VARIANTS[rng.nextInt(V120_VARIANTS.size)]
         val difficulty = Difficulty.entries[rng.nextInt(Difficulty.entries.size)]
         return Pick(variant, difficulty)
     }

@@ -43,8 +43,8 @@ def feature_graphic():
     d.text((tx, 120), "Slavdoku", font=ImageFont.truetype(FONT, 88), fill=CREAM)
     d.rectangle((tx + 4, 252, tx + 120, 260), fill=RED)
     small = ImageFont.truetype(FONT_REGULAR, 34)
-    d.text((tx, 290), "Classic · Killer · Jigsaw", font=small, fill=CREAM)
-    d.text((tx, 336), "Diagonal X · Daily", font=small, fill=CREAM)
+    d.text((tx, 290), "Classic · Mini · Killer", font=small, fill=CREAM)
+    d.text((tx, 336), "Jigsaw · Diagonal X", font=small, fill=CREAM)
     d.text((tx, 396), "Offline. No ads.", font=ImageFont.truetype(FONT, 30), fill=RED)
 
     # Publisher mark, bottom right.

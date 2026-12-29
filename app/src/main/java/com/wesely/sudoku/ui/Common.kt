@@ -141,7 +141,7 @@ fun rememberLevelStarter(saved: SavedGame?, start: (Difficulty, Int) -> Unit): (
 /** `<  CLASSIC  >`: cycles through the variants. */
 @Composable
 fun VariantSelector(variant: Variant, onChange: (Variant) -> Unit) {
-    val all = Variant.entries
+    val all = Variant.menuOrder
     fun step(delta: Int) = onChange(all[(all.indexOf(variant) + delta + all.size) % all.size])
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { step(-1) }) {

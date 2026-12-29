@@ -203,7 +203,7 @@ flowchart TD
 
 - **Once per day:** the daily screen is blocked once today's date is in `daily`.
 - **Statistics:** past days are attributed to a variant and difficulty with `pickOn(date)`. It reads the stored pick, or uses
-  `Daily.uniformPick` (the version 1.2.0 rule) for days from before picks were stored.
+  `Daily.uniformPick` (the version 1.2.0 rule, which only ever draws the four 1.2.0 variants, never Mini) for days from before picks were stored.
 - **Determinism:** the same date and weights always give the same daily. Don't change the seed or the order of draws.
 
 ---
@@ -234,7 +234,7 @@ flowchart LR
 ```
 
 - **Stars** (`Stars.forResult`): 1 for solving, 2 with no hints, 3 also with no mistakes, 4 also under
-  `Stars.fastMinutes(variant, difficulty)`: Classic 5/7/10/15, Diagonal X 6/8/12/17, Killer 12/15/20/30 and Jigsaw
+  `Stars.fastMinutes(variant, difficulty)`: Classic 5/7/10/15, Diagonal X 6/8/12/17, Killer 12/15/20/30, Mini 2/3/4/5 and Jigsaw
   12/16/22/30 minutes for Easy/Medium/Hard/Expert. A daily uses its pick's variant and difficulty.
 - **Overall is its own bucket**, updated together with the difficulty bucket. The Statistics screen derives stars and
   solved levels from the stored stars and progress, adding daily stars to the variant and difficulty from `pickOn`.
@@ -289,7 +289,7 @@ stateDiagram-v2
 ## 8. Persisted state
 
 Everything lives in one `SharedPreferences` file (`sudoku`) as JSON, written by `data/AppStore.kt`.
-`v:` stands for the variant prefix: none for Classic, `jigsaw:`, `killer:` or `diagonal:` for the others.
+`v:` stands for the variant prefix: none for Classic, `jigsaw:`, `killer:`, `diagonal:` or `mini:` for the others.
 
 | Key | Content |
 | --- | --- |
