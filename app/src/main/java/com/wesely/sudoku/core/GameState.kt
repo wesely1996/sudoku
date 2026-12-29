@@ -17,7 +17,7 @@ data class GameState(
     val mistakes: Int = 0,
     val hints: Int = 0,
     val history: List<Snapshot> = emptyList(),
-    /** When mistakes are not shown, a wrong number still clears notes so it doesn't give itself away. */
+    /** Whether rule conflicts are shown in red ("Show mistakes"). They count either way. */
     val revealMistakes: Boolean = true,
     val autoRemoveNotes: Boolean = true,
     /** Fast input (number first): a tapped number stays selected and fills every cell tapped next. */
@@ -27,11 +27,37 @@ data class GameState(
 ) {
     fun isGiven(i: Int) = puzzle.givens[i] != 0
     fun isLocked(i: Int) = isGiven(i) || i in hinted
+    /** Differs from the solution. Never shown to the player (only hints use it): see [isConflict]. */
     fun isWrong(i: Int) = values[i] != 0 && values[i] != puzzle.solution[i]
+
+    /**
+     * True when the number in [i] breaks a rule: the same number again in one of its rows,
+     * columns, boxes/regions or diagonals, or (killer) a repeat in its cage, or a cage that can
+     * no longer reach its sum. Only these are shown in red and counted as mistakes; a number
+     * that is wrong but breaks no rule yet stays unmarked.
+     */
+    fun isConflict(i: Int): Boolean {
+        val d = values[i]
+        if (d == 0) return false
+        if (puzzle.peers[i].any { values[it] == d }) return true
+        val k = puzzle.cageOf?.get(i) ?: return false
+        val cage = puzzle.cages[k]
+        val filled = cage.cells.map { values[it] }.filter { it != 0 }
+        if (filled.count { it == d } > 1) return true
+        val sum = filled.sum()
+        val open = cage.cells.size - filled.size
+        if (open == 0) return sum != cage.sum
+        // The open cells need distinct digits not used in the cage yet.
+        val free = (1..puzzle.size).filter { it !in filled }
+        if (free.size < open) return true
+        val least = free.take(open).sum()
+        val most = free.takeLast(open).sum()
+        return sum + least > cage.sum || sum + most < cage.sum
+    }
     val isSolved: Boolean get() = (0 until puzzle.cells).all { values[it] == puzzle.solution[it] }
 
-    /** How many of digit [d] still have to be placed correctly. */
-    fun remaining(d: Int): Int = puzzle.size - (0 until puzzle.cells).count { values[it] == d && !isWrong(it) }
+    /** How many of digit [d] are still to be placed (counts what is on the board, right or not). */
+    fun remaining(d: Int): Int = puzzle.size - (0 until puzzle.cells).count { values[it] == d }
 
     fun hasNote(i: Int, d: Int) = notes[i] shr (d - 1) and 1 == 1
 
@@ -87,14 +113,15 @@ data class GameState(
             )
         }
         if (values[i] == d) return this
-        val wrong = d != puzzle.solution[i]
+        val placed = copy(values = values.toMutableList().also { it[i] = d })
+        // A mistake is a move that breaks a rule, not a number that merely differs from the solution.
+        val conflict = placed.isConflict(i)
         val newNotes = notes.toMutableList()
         newNotes[i] = 0
-        if (autoRemoveNotes && !(wrong && revealMistakes)) clearNotes(newNotes, i, d)
-        return copy(
-            values = values.toMutableList().also { it[i] = d },
+        if (autoRemoveNotes && !(conflict && revealMistakes)) clearNotes(newNotes, i, d)
+        return placed.copy(
             notes = newNotes,
-            mistakes = mistakes + if (wrong) 1 else 0,
+            mistakes = mistakes + if (conflict) 1 else 0,
             history = pushed(),
         )
     }

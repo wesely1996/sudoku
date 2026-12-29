@@ -18,7 +18,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
   - **Diagonal X**: 9×9 where both shaded diagonals also hold 1–9.
 - **4 difficulties × 1000 levels per variant** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution. Within a difficulty, levels get gradually harder.
 - **Daily challenge**: one new puzzle each day, chosen offline. Its variant and difficulty follow how you play: what you play most comes up most often, then the neighbouring difficulties. A variant you haven't played only comes up as Easy or Medium. Today's pick is fixed once chosen. Tracks a day streak.
-- **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ fast enough for the variant and difficulty (set near the fastest quarter of published solve times). Mistakes always count, even when "Show mistakes" is off. The daily uses its own variant and difficulty.
+- **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ fast enough for the variant and difficulty (set near the fastest quarter of published solve times). A mistake is a move that breaks a rule: the same number twice in a row, column, box, region or diagonal, or in Killer a repeat in a cage or a cage that can't reach its sum. A wrong number that breaks no rule isn't counted or shown. Mistakes count even when "Show mistakes" is off. The daily uses its own variant and difficulty.
 
   | 4★ under | Easy | Medium | Hard | Expert |
   |---|---|---|---|---|
@@ -30,7 +30,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
 - **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
-- **Notes, undo, erase, hints**, mistake highlighting, and highlighting of the same number and of the row/column/box.
+- **Notes, undo, erase, hints**, red marking of numbers that break a rule, and highlighting of the same number and of the row/column/box.
 - **Fast input** (Settings, off by default): pick a number first, then tap cells to fill them. The number stays selected, shown filled and highlighted on the board, until you pick another one (tap it again to deselect). Tapping a cell that already holds it clears it. In notes mode it toggles notes.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
 - **Light/dark theme**, auto-save, and Continue for an unfinished game.
