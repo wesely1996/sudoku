@@ -98,7 +98,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                     }
                     Toggle(
                         "Fast input",
-                        "Pick a number first, then tap cells to fill them. The number stays selected until you pick another",
+                        "Pick a number first, then tap cells to fill them. It stays selected until you pick another; tap it again to deselect it and play as usual",
                         settings.fastInput,
                     ) { v -> update { it.copy(fastInput = v) } }
                     Toggle("Show timer", null, settings.showTimer) { v -> update { it.copy(showTimer = v) } }

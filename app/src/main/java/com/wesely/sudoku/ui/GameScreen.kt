@@ -61,6 +61,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.material.icons.outlined.Info
+import com.wesely.sudoku.core.VariantRules
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -105,6 +112,20 @@ fun GameScreen(
         onDispose { view.keepScreenOn = false }
     }
     LaunchedEffect(settings) { vm.refreshSettings() }
+    // The rules dialog pauses the timer while it's open (unless the game was already paused).
+    var showRules by remember { mutableStateOf(false) }
+    var pausedForRules by remember { mutableStateOf(false) }
+    fun openRules() {
+        val u = ui ?: return
+        pausedForRules = !u.paused && u.win == null
+        if (pausedForRules) vm.togglePause()
+        showRules = true
+    }
+    fun closeRules() {
+        showRules = false
+        if (pausedForRules && ui?.paused == true) vm.togglePause()
+        pausedForRules = false
+    }
 
     Scaffold(
         topBar = {
@@ -138,6 +159,7 @@ fun GameScreen(
                 actions = {
                     val u = ui
                     if (u != null && u.win == null) {
+                        IconButton(onClick = ::openRules) { Icon(Icons.Outlined.Info, "Rules") }
                         IconButton(onClick = vm::togglePause) {
                             Icon(if (u.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (u.paused) "Resume" else "Pause")
                         }
@@ -221,6 +243,8 @@ fun GameScreen(
                 }
             }
         }
+
+        if (showRules) RulesDialog(u, settings, onClose = ::closeRules)
 
         val win = u.win
         if (win != null) {
@@ -429,5 +453,37 @@ private fun WinDialog(u: GameUi, onHome: () -> Unit, onNext: () -> Unit) {
         dismissButton = {
             if (u.kind == GameKind.LEVEL) TextButton(onClick = onHome) { Text("Home") }
         },
+    )
+}
+
+/** The info button's dialog: the rules of the variant being played, mistakes, stars and fast input. */
+@Composable
+private fun RulesDialog(u: GameUi, settings: Settings, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        icon = { Icon(Icons.Outlined.Info, null) },
+        title = { Text("${u.variant.displayName} rules") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                val lines = VariantRules.rules(u.variant) + VariantRules.scoring(u.variant, u.difficulty) +
+                    if (settings.fastInput) {
+                        listOf(
+                            "Fast input is on: tap a number, then tap cells to fill them. Tap the number again " +
+                                "to deselect it; then tap a cell and a number as usual. Tap a selected cell " +
+                                "again to unselect it and pick a number first again.",
+                        )
+                    } else {
+                        emptyList()
+                    }
+                lines.forEachIndexed { k, line ->
+                    if (k == VariantRules.rules(u.variant).size) Spacer(Modifier.height(8.dp))
+                    Row(Modifier.padding(vertical = 3.dp)) {
+                        Text("•  ", style = MaterialTheme.typography.bodyMedium)
+                        Text(line, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Got it") } },
     )
 }

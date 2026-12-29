@@ -86,6 +86,9 @@ stateDiagram-v2
 
 - **Timer:** `elapsed = accumulated + (now − runningSince)`, using `SystemClock.elapsedRealtime`. It runs only
   while the screen is in the foreground, the player hasn't paused, and the game isn't won. The board is hidden while paused.
+- **Rules (ⓘ):** the info button opens the variant's rules (`VariantRules`: rules, mistakes, stars with this game's
+  4th-star time, and fast input when it's on). It pauses the game while open and resumes on close, unless the player
+  had already paused.
 - **Saving:** `AppStore.saveGame` runs after every change to saved progress (values, notes, hints, mistakes;
   checked with `GameState.sameProgress`, so selecting a cell or toggling notes mode doesn't write), on pause, when
   the app goes to the background and when the view model is cleared. A won game isn't saved; its slot is cleared instead.
@@ -131,9 +134,15 @@ flowchart TD
     TD["number d tapped"] --> FastD{"fast input?"}
     FastD -- no --> Input["input(d) on the selected cell<br/>(diagram above)"]
     FastD -- yes --> SameD{"d already the<br/>active number?"}
-    SameD -- yes --> Off["active number = none"]
-    SameD -- no --> On["active number = d<br/>(key shown filled, d highlighted on the board)"]
-    TC["cell i tapped"] --> SelectI["select i"]
+    SameD -- yes --> Off["active number = none<br/>and no cell selected"]
+    SameD -- no --> AnyD{"another number active?"}
+    AnyD -- yes --> On["active number = d<br/>(key shown filled, d highlighted on the board)"]
+    AnyD -- no --> SelD{"a cell selected?"}
+    SelD -- yes --> Input
+    SelD -- no --> On
+    TC["cell i tapped"] --> Again{"fast input, no active number<br/>and i already selected?"}
+    Again -- yes --> Unsel["unselect i<br/>(next number tap picks a number)"]
+    Again -- no --> SelectI["select i"]
     SelectI --> FastC{"fast input and an<br/>active number d,<br/>cell not locked?"}
     FastC -- no --> Stop["just selected"]
     FastC -- yes --> Notes{"notes mode?"}
@@ -146,6 +155,8 @@ flowchart TD
     AllD -- no --> Keep["d stays active"]
 ```
 
+So with fast input on, deselecting the number (tap it again) switches to cell first: tap a cell, then a number, as
+without fast input. Tapping the selected cell again unselects it, and the next number tap picks a number again.
 The active number isn't saved (like the selection). Turning fast input off clears it, and winning clears it.
 
 Other actions:

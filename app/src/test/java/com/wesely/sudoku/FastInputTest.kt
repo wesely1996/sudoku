@@ -81,4 +81,25 @@ class FastInputTest {
         // The highlighted number follows the fast-input number.
         assertEquals(3, GameState(p, fastInput = true).tapDigit(3).tapCell(given).highlightedDigit)
     }
+
+    @Test
+    fun tappingTheActiveNumberAgainGoesBackToCellFirst() {
+        val cell = empties.first()
+        val other = empties[1]
+        // Number first: 3 is active.
+        var g = GameState(p, fastInput = true).tapDigit(3).tapCell(other)
+        // Tap 3 again: nothing active and no cell selected.
+        g = g.tapDigit(3)
+        assertNull(g.activeDigit)
+        assertNull(g.selected)
+        // Now it works as without fast input: select a cell, then tap its number.
+        g = g.tapCell(cell).tapDigit(p.solution[cell])
+        assertEquals(p.solution[cell], g.values[cell])
+        assertNull(g.activeDigit)
+        assertEquals(cell, g.selected)
+        // Tap the selected cell again to unselect it; the next number becomes active again.
+        g = g.tapCell(cell)
+        assertNull(g.selected)
+        assertEquals(4, g.tapDigit(4).activeDigit)
+    }
 }

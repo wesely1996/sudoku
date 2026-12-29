@@ -56,3 +56,40 @@ fun formatTime(ms: Long): String {
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
+
+/** The rules of each variant, shown by the info button during a game. */
+object VariantRules {
+    /** What every row, column and box (or region) of [v] must hold. */
+    fun rules(v: Variant): List<String> = when (v) {
+        Variant.CLASSIC -> listOf(
+            "Fill every row, column and 3×3 box with the numbers 1–9.",
+            "Each number appears exactly once in every row, column and box.",
+        )
+        Variant.MINI -> listOf(
+            "Fill every row, column and box with the numbers 1–6.",
+            "The boxes are 2 rows by 3 columns, outlined by the thick lines.",
+            "Each number appears exactly once in every row, column and box.",
+        )
+        Variant.JIGSAW -> listOf(
+            "Fill every row, column and region of the 12×12 grid with the numbers 1–12.",
+            "The regions are the irregular shapes outlined by the thick lines; each has 12 cells.",
+            "Each number appears exactly once in every row, column and region.",
+        )
+        Variant.KILLER -> listOf(
+            "Fill every row, column and 3×3 box with the numbers 1–9, each exactly once.",
+            "The dashed cages show a sum in their corner: the numbers in a cage add up to it.",
+            "A number can't repeat inside a cage.",
+        )
+        Variant.DIAGONAL -> listOf(
+            "Fill every row, column and 3×3 box with the numbers 1–9, each exactly once.",
+            "Both shaded diagonals also hold 1–9 exactly once.",
+        )
+    }
+
+    /** How mistakes and stars work, with the 4th-star time for [v] and [d]. */
+    fun scoring(v: Variant, d: Difficulty): List<String> = listOf(
+        "A mistake is a number that breaks a rule. It's marked in red if Show mistakes is on.",
+        "Stars: 1 for solving, 2 without hints, 3 also without mistakes, " +
+            "4 also in under ${Stars.fastMinutes(v, d)} minutes on ${v.displayName} ${d.label}.",
+    )
+}
