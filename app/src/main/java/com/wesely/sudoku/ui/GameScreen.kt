@@ -264,7 +264,7 @@ private fun InfoRow(u: GameUi, settings: Settings) {
     ) {
         InfoText("Mistakes", if (settings.showMistakes) "${u.game.mistakes}" else "–", Modifier.weight(1f), TextAlign.Start)
         InfoText("Time", if (settings.showTimer) formatTime(u.elapsedMs) else "–", Modifier.weight(1f), TextAlign.Center)
-        InfoText("Hints", "${u.game.hints}", Modifier.weight(1f), TextAlign.End)
+        InfoText("Hints", "${u.game.hints} / ${u.game.hintLimit}", Modifier.weight(1f), TextAlign.End)
     }
 }
 
@@ -310,7 +310,7 @@ private fun ToolRow(u: GameUi, vm: GameViewModel) {
         ToolButton(Icons.AutoMirrored.Filled.Undo, "Undo", enabled = u.game.history.isNotEmpty(), onClick = vm::undo)
         ToolButton(Icons.AutoMirrored.Outlined.Backspace, "Erase", onClick = vm::erase)
         ToolButton(Icons.Filled.Edit, if (u.game.notesMode) "Notes on" else "Notes", active = u.game.notesMode, onClick = vm::toggleNotes)
-        ToolButton(Icons.Outlined.Lightbulb, "Hint", onClick = vm::hint)
+        ToolButton(Icons.Outlined.Lightbulb, "Hint", enabled = u.game.hintsLeft > 0, onClick = vm::hint)
     }
 }
 

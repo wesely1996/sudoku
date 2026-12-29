@@ -1,4 +1,4 @@
-• New pink theme
-• Fast input: the picked number is always highlighted
-• Daily reminder: a notification when today's challenge is waiting (turn it off or pick the time in Settings)
-• Rules button during games, and a clearer dark theme
+• Hints per game now depend on the difficulty: Easy 7, Medium 5, Hard 3, Expert 1
+• The Pink theme now also makes the logo and app icon pink
+• New pink theme; fast input always highlights the picked number
+• Daily reminder: a notification when today's challenge is waiting

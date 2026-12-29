@@ -31,11 +31,11 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
 - **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.
-- **Notes, undo, erase, hints**, red marking of numbers that break a rule, and highlighting of the same number and of the row/column/box.
+- **Notes, undo, erase, hints** (Easy 7, Medium 5, Hard 3, Expert 1 per game; the counter shows how many are used), red marking of numbers that break a rule, and highlighting of the same number and of the row/column/box.
 - **Fast input** (Settings, off by default): pick a number first, then tap cells to fill them. The picked number is always highlighted (filled key, and every copy on the board) and stays picked until you pick another one. If an empty cell is selected when you pick a number, it goes there too. Tap the number again to deselect it; then tapping cells only selects them. Tapping a cell that already holds the active number clears it. In notes mode it toggles notes.
 - **Rules while playing**: the ⓘ button in a game shows the variant's rules, what counts as a mistake and the stars, with this game's 4th-star time. The timer pauses while it's open.
 - **Statistics** per variant: Overall by default. A dropdown switches to a single difficulty or to the shared Daily challenge. Shows games started/won, win rate, perfect wins, best/average time, streaks and hints used.
-- **Themes**: System, Light, Dark and Pink. Auto-save, and Continue for an unfinished game.
+- **Themes**: System, Light, Dark and Pink. Pink also switches Home's logo and the launcher icon to a pink version. Auto-save, and Continue for an unfinished game.
 - **Screen readers**: TalkBack reads every cell (position, number or notes, given/hint/wrong, cage sum, diagonal) and can select it.
 - **How to play**: an interactive course per variant (rules, singles, notes, pairs, X-Wing, killer cage sums and the 45 rule, jigsaw leftovers, tips; Mini has a short 5-lesson course).
   - Each step fits on one screen without scrolling, with a collapsible explanation.

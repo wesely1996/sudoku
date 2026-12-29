@@ -60,6 +60,7 @@ import com.wesely.sudoku.data.Keys
 import com.wesely.sudoku.data.AppStore
 import com.wesely.sudoku.core.formatTime
 import com.wesely.sudoku.data.StatsCategory
+import com.wesely.sudoku.data.ThemeMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -97,7 +98,7 @@ fun HomeScreen(
         Column(Modifier.widthIn(max = 520.dp)) {
             Spacer(Modifier.height(20.dp))
             Image(
-                painterResource(R.drawable.logo_emblem),
+                painterResource(if (settings.theme == ThemeMode.PINK) R.drawable.logo_emblem_pink else R.drawable.logo_emblem),
                 contentDescription = null,
                 modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally),
             )

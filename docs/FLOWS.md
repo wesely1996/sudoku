@@ -164,6 +164,8 @@ Other actions:
   The number pad counts every placed number, so it doesn't give away wrong ones either.
 - **Undo:** restores the last snapshot of values, notes and hinted cells, up to 200 steps. Mistakes and hints aren't undone.
 - **Hint:** fills the selected cell, or the first wrong or empty cell, with the solution and locks it. Hints count +1.
+  Each game allows `Hints.perGame(difficulty)` hints (Easy 7, Medium 5, Hard 3, Expert 1; `GameState.hintLimit`). When
+  they're used up, `hint()` does nothing and the Hint button is disabled; the counter shows "used / limit".
 
 ---
 

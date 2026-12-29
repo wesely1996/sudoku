@@ -8,6 +8,7 @@ import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
 import com.wesely.sudoku.core.Variant
 import com.wesely.sudoku.core.GameState
+import com.wesely.sudoku.core.Hints
 import com.wesely.sudoku.data.GameKind
 import com.wesely.sudoku.data.SavedGame
 import com.wesely.sudoku.data.WinResult
@@ -71,6 +72,7 @@ class GameViewModel(
                 revealMistakes = settings.showMistakes,
                 autoRemoveNotes = settings.autoRemoveNotes,
                 fastInput = settings.fastInput,
+                hintLimit = Hints.perGame(d),
             )
             val saved = if (kind == GameKind.DAILY) store.savedDaily.value else store.savedLevel(v)
             val matches = saved != null && saved.difficulty == d.id && saved.variant == v.id &&
