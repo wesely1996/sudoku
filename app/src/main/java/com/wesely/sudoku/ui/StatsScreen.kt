@@ -1,5 +1,6 @@
 package com.wesely.sudoku.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -90,7 +91,15 @@ fun StatsScreen(app: SudokuApp, initialVariant: Variant, onBack: () -> Unit) {
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                     )
-                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    // Shadow and outline so the open menu stands out from the page behind it.
+                    shape = RoundedCornerShape(14.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                ) {
                         StatsCategory.entries.forEach { c ->
                             DropdownMenuItem(
                                 text = { Text(c.label) },
