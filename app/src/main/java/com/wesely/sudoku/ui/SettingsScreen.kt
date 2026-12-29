@@ -87,7 +87,19 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
         ) {
             Column(Modifier.widthIn(max = 520.dp)) {
                 SettingsSection("Appearance") {
-                    ThemeDropdown(settings.theme) { mode -> update { it.copy(theme = mode) } }
+                    val context = LocalContext.current
+                    ThemeDropdown(settings.theme) { mode ->
+                        update { it.copy(theme = mode) }
+                        AppIcon.apply(context, mode)
+                    }
+                    if (settings.theme == ThemeMode.PINK) {
+                        Text(
+                            "The app icon turns pink too. Your launcher may take a moment to update it.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
                 SettingsSection("Gameplay") {
                     Toggle("Show mistakes", "Mark numbers that break a rule in red. Only moves that break a rule count as mistakes, shown or not", settings.showMistakes) { v ->

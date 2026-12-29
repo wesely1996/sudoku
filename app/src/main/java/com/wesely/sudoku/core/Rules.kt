@@ -37,6 +37,16 @@ object Stars {
     }
 }
 
+/** Hints are limited per game, fewer on harder difficulties: Easy 7, Medium 5, Hard 3, Expert 1. */
+object Hints {
+    fun perGame(d: Difficulty): Int = when (d) {
+        Difficulty.EASY -> 7
+        Difficulty.MEDIUM -> 5
+        Difficulty.HARD -> 3
+        Difficulty.EXPERT -> 1
+    }
+}
+
 /** Each level can only be attempted (started) once per week. */
 object Attempts {
     const val LOCK_DAYS = 7L
@@ -89,6 +99,8 @@ object VariantRules {
     /** How mistakes and stars work, with the 4th-star time for [v] and [d]. */
     fun scoring(v: Variant, d: Difficulty): List<String> = listOf(
         "A mistake is a number that breaks a rule. It's marked in red if Show mistakes is on.",
+        "You have ${Hints.perGame(d)} ${if (Hints.perGame(d) == 1) "hint" else "hints"} in this game " +
+            "(Easy 7, Medium 5, Hard 3, Expert 1). A hint fills the selected cell, or the first wrong or empty one.",
         "Stars: 1 for solving, 2 without hints, 3 also without mistakes, " +
             "4 also in under ${Stars.fastMinutes(v, d)} minutes on ${v.displayName} ${d.label}.",
     )

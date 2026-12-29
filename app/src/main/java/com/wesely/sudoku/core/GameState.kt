@@ -24,6 +24,8 @@ data class GameState(
     val fastInput: Boolean = false,
     /** The number selected in fast input, if any. Not saved, like [selected]. */
     val activeDigit: Int? = null,
+    /** How many hints this game allows (games use [Hints.perGame]; tests may leave it unlimited). */
+    val hintLimit: Int = Int.MAX_VALUE,
 ) {
     fun isGiven(i: Int) = puzzle.givens[i] != 0
     fun isLocked(i: Int) = isGiven(i) || i in hinted
@@ -147,7 +149,10 @@ data class GameState(
     }
 
     /** Reveals the selected cell, or the first empty/wrong cell when the selection is already right. */
+    val hintsLeft: Int get() = (hintLimit - hints).coerceAtLeast(0)
+
     fun hint(): GameState {
+        if (hintsLeft == 0) return this
         val target = selected?.takeIf { !isLocked(it) && values[it] != puzzle.solution[it] }
             ?: (0 until puzzle.cells).firstOrNull { values[it] != puzzle.solution[it] }
             ?: return this
