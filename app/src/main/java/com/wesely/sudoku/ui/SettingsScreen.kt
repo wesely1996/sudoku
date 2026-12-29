@@ -44,7 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import com.wesely.sudoku.BuildConfig
-import com.wesely.sudoku.Distribution
 import com.wesely.sudoku.R
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.data.Settings
@@ -105,13 +104,12 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                     Toggle("Show timer", null, settings.showTimer) { v -> update { it.copy(showTimer = v) } }
                     Toggle("Keep screen on", "While playing", settings.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
                 }
-                Distribution.SettingsSections(app)
                 SettingsSection("Data") {
                     OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Reset statistics")
                     }
                     Text(
-                        Distribution.DATA_NOTE,
+                        "Everything is stored on this device and the game works fully offline.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 10.dp),
@@ -155,7 +153,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
 }
 
 @Composable
-internal fun SettingsSection(title: String, content: @Composable () -> Unit) {
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Text(
         title,
         style = MaterialTheme.typography.labelLarge,

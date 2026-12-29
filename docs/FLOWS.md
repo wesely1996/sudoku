@@ -12,9 +12,8 @@ Update this file whenever you change a flow.
 5. [Daily challenge](#5-daily-challenge)
 6. [Statistics, stars and progress](#6-statistics-stars-and-progress)
 7. [How to play (tutorial)](#7-how-to-play-tutorial)
-8. [In-app update (github build)](#8-in-app-update-github-build)
-9. [Persisted state](#9-persisted-state)
-10. [CI/CD and releases](#10-cicd-and-releases)
+8. [Persisted state](#8-persisted-state)
+9. [CI/CD and releases](#9-cicd-and-releases)
 
 ---
 
@@ -285,33 +284,7 @@ stateDiagram-v2
 
 ---
 
-## 8. In-app update (github build)
-
-`app/src/github/…/update/UpdateManager.kt`, Settings → Updates. Only the github flavor has it; the play build is
-updated by Google Play. This is the github build's only network access, and it starts only when the player asks.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle
-    Idle --> Checking : Check for updates
-    Checking --> UpToDate : latest release ≤ installed version
-    Checking --> Available : newer release with an APK asset
-    Checking --> Failed : network error / no APK
-    UpToDate --> Checking : check again
-    Failed --> Checking : check again
-    Available --> Downloading : Download and install
-    Downloading --> ReadyToInstall : APK saved to cache/updates
-    Downloading --> Failed : error (file deleted)
-    ReadyToInstall --> SystemInstaller : Install<br/>(asks for "install unknown apps" first if needed)
-    SystemInstaller --> [*]
-```
-
-The version comparison is numeric on `MAJOR.MINOR.PATCH` and ignores a `-dev` suffix. An update only installs
-over the existing app if both are signed with the same key.
-
----
-
-## 9. Persisted state
+## 8. Persisted state
 
 Everything lives in one `SharedPreferences` file (`sudoku`) as JSON, written by `data/AppStore.kt`.
 `v:` stands for the variant prefix: none for Classic, `jigsaw:`, `killer:` or `diagonal:` for the others.
@@ -333,7 +306,7 @@ The models must stay backward compatible: add new fields with defaults, and neve
 
 ---
 
-## 10. CI/CD and releases
+## 9. CI/CD and releases
 
 `.github/workflows/android.yml`, `version.properties`.
 

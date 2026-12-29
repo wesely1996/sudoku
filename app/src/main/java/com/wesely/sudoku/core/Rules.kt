@@ -31,3 +31,12 @@ object Attempts {
         return if (today.isBefore(next)) next else null
     }
 }
+
+/** "03:07", or "1:00:05" from an hour on. */
+fun formatTime(ms: Long): String {
+    val total = ms / 1000
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+}
