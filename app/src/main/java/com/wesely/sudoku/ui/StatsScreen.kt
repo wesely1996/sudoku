@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.core.Daily
 import com.wesely.sudoku.core.Difficulty
+import com.wesely.sudoku.core.Stars
 import com.wesely.sudoku.core.Variant
 import com.wesely.sudoku.data.Keys
 import com.wesely.sudoku.data.AppStore
@@ -148,7 +149,9 @@ fun StatsScreen(app: SudokuApp, initialVariant: Variant, onBack: () -> Unit) {
                     solvedValue,
                 )
                 Text(
-                    "Stars: 1 for solving, 2 without hints, 3 also without mistakes, 4 also under 5 minutes. " +
+                    "Stars: 1 for solving, 2 without hints, 3 also without mistakes, 4 also fast enough: under " +
+                        Difficulty.entries.joinToString(" / ") { "${Stars.fastMinutes(variant, it)}" } +
+                        " minutes for ${variant.displayName} Easy / Medium / Hard / Expert. " +
                         "The daily challenge follows how you play: mostly the variants and difficulties you pick, sometimes Easy or Medium of a variant you haven't tried. It also counts toward its variant and difficulty. Perfect wins have no mistakes and no hints.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

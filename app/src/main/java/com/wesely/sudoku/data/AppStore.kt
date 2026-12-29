@@ -176,7 +176,7 @@ class AppStore(context: Context) {
         timeMs: Long, mistakes: Int, hints: Int,
     ): WinResult {
         val perfect = mistakes == 0 && hints == 0
-        val stars = Stars.forResult(timeMs, hints, mistakes)
+        val stars = Stars.forResult(timeMs, hints, mistakes, v, d)
         val levelKey = Keys.level(v, d)
         val starKey = if (kind == GameKind.DAILY) DAILY_KEY else levelKey
         val starItem = if (kind == GameKind.DAILY) (date ?: LocalDate.now()).toString() else index.toString()

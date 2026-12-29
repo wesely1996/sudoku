@@ -17,7 +17,14 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
   - **Diagonal X**: 9×9 where both shaded diagonals also hold 1–9.
 - **4 difficulties × 1000 levels per variant** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution. Within a difficulty, levels get gradually harder.
 - **Daily challenge**: one new puzzle each day, chosen offline. Its variant and difficulty follow how you play: what you play most comes up most often, then the neighbouring difficulties. A variant you haven't played only comes up as Easy or Medium. Today's pick is fixed once chosen. Tracks a day streak.
-- **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ under 5 minutes. Mistakes always count, even when "Show mistakes" is off.
+- **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ fast enough for the variant and difficulty (set near the fastest quarter of published solve times). Mistakes always count, even when "Show mistakes" is off. The daily uses its own variant and difficulty.
+
+  | 4★ under | Easy | Medium | Hard | Expert |
+  |---|---|---|---|---|
+  | Classic | 5 min | 7 min | 10 min | 15 min |
+  | Diagonal X | 6 min | 8 min | 12 min | 17 min |
+  | Killer | 12 min | 15 min | 20 min | 30 min |
+  | Jigsaw 12×12 | 12 min | 16 min | 22 min | 30 min |
 - **Once a week**: each level can be attempted once per week. Starting it locks it for 7 days; a game in progress can always be continued.
 - **Daily runs count toward their variant and difficulty too**: a daily win shows up in the statistics and star totals of its variant's difficulty and Overall, as well as in the shared Daily statistics.
 - **Timer**: pauses automatically when the app goes to the background, and you can pause it by hand.

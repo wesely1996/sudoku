@@ -67,6 +67,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.wesely.sudoku.core.Stars
 import com.wesely.sudoku.core.formatTime
 import com.wesely.sudoku.data.GameKind
 import com.wesely.sudoku.data.Settings
@@ -383,8 +384,8 @@ private fun WinDialog(u: GameUi, onHome: () -> Unit, onNext: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     when (win.stars) {
-                        4 -> "No hints, no mistakes, under 5 minutes"
-                        3 -> "No hints, no mistakes · under 5:00 earns the 4th star"
+                        4 -> "No hints, no mistakes, under ${Stars.fastMinutes(u.variant, u.difficulty)} minutes"
+                        3 -> "No hints, no mistakes · under ${Stars.fastMinutes(u.variant, u.difficulty)} minutes earns the 4th star"
                         2 -> "No hints · no mistakes earns the 3rd star"
                         else -> "Solve without hints for more stars"
                     },

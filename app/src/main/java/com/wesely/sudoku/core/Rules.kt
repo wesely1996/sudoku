@@ -7,16 +7,31 @@ import java.time.LocalDate
  * 1 star  - solved,
  * 2 stars - no hints,
  * 3 stars - no hints and no mistakes,
- * 4 stars - no hints, no mistakes and under 5 minutes.
+ * 4 stars - no hints, no mistakes and under the variant and difficulty's time ([fastMs]).
  */
 object Stars {
     const val MAX = 4
-    const val FAST_MS = 5 * 60_000L
 
-    fun forResult(timeMs: Long, hints: Int, mistakes: Int): Int = when {
+    /**
+     * Time limit in minutes for the 4th star, per variant (rows) and difficulty (Easy, Medium,
+     * Hard, Expert), set near the fastest quarter of published solve times.
+     */
+    private val FAST_MINUTES = mapOf(
+        Variant.CLASSIC to intArrayOf(5, 7, 10, 15),
+        Variant.DIAGONAL to intArrayOf(6, 8, 12, 17),
+        Variant.KILLER to intArrayOf(12, 15, 20, 30),
+        Variant.JIGSAW to intArrayOf(12, 16, 22, 30),
+    )
+
+    fun fastMinutes(v: Variant, d: Difficulty): Int = FAST_MINUTES.getValue(v)[d.ordinal]
+
+    /** The 4th star needs a time below this. */
+    fun fastMs(v: Variant, d: Difficulty): Long = fastMinutes(v, d) * 60_000L
+
+    fun forResult(timeMs: Long, hints: Int, mistakes: Int, v: Variant, d: Difficulty): Int = when {
         hints > 0 -> 1
         mistakes > 0 -> 2
-        timeMs >= FAST_MS -> 3
+        timeMs >= fastMs(v, d) -> 3
         else -> 4
     }
 }

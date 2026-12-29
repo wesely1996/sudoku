@@ -233,7 +233,9 @@ flowchart LR
     W --> Progress["progress: best time per level<br/>or daily: date → time"]
 ```
 
-- **Stars** (`Stars.forResult`): 1 for solving, 2 with no hints, 3 also with no mistakes, 4 also under 5 minutes.
+- **Stars** (`Stars.forResult`): 1 for solving, 2 with no hints, 3 also with no mistakes, 4 also under
+  `Stars.fastMinutes(variant, difficulty)`: Classic 5/7/10/15, Diagonal X 6/8/12/17, Killer 12/15/20/30 and Jigsaw
+  12/16/22/30 minutes for Easy/Medium/Hard/Expert. A daily uses its pick's variant and difficulty.
 - **Overall is its own bucket**, updated together with the difficulty bucket. The Statistics screen derives stars and
   solved levels from the stored stars and progress, adding daily stars to the variant and difficulty from `pickOn`.
 - **Reset statistics** clears only the buckets. Solved levels, stars and attempts stay.
