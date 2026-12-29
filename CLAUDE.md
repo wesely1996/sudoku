@@ -2,9 +2,9 @@
 
 **Slavdoku**: a free, simple, **fully offline** Sudoku app for Android (Kotlin + Jetpack Compose), on Google Play and GitHub Releases.
 
-The name is `APP_NAME` in `ui/Common.kt` and `app_name` in `app/build.gradle.kts`. Package names: `com.nightlightstudio.slavdoku` on Google Play (permanent), `com.wesely.sudoku` for the GitHub build (kept so existing installs update). The Kotlin namespace stays `com.wesely.sudoku`.
+The name is `APP_NAME` in `ui/Common.kt` and `app_name` in `app/build.gradle.kts`. Package names: `com.nightlightstudio.slavdoku` on Google Play (permanent), `com.wesely.sudoku` for the GitHub APK (kept so existing installs can be updated over). The Kotlin namespace stays `com.wesely.sudoku`.
 
-`docs/FLOWS.md` has a diagram of every screen flow and state machine (navigation, game session, cell input, level lifecycle, daily, statistics, tutorial, updater), plus the stored data and the release pipeline. Read it before changing a flow, and update it in the same pull request.
+`docs/FLOWS.md` has a diagram of every screen flow and state machine (navigation, game session, cell input, level lifecycle, daily, statistics, tutorial), plus the stored data and the release pipeline. Read it before changing a flow, and update it in the same pull request.
 
 ## Git workflow (always follow)
 
@@ -25,12 +25,10 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
 ## Project layout
 
 - `app/src/main/java/com/wesely/sudoku/`
-  - `core/`: pure Kotlin game logic: `Puzzle` (any size, regions, optional diagonals and killer cages), `Variant`, `GameState` (immutable; actions return a new state), `Daily`, `Rules` (stars, weekly attempts), `Version`. Unit-tested in `app/src/test`.
+  - `core/`: pure Kotlin game logic: `Puzzle` (any size, regions, optional diagonals and killer cages), `Variant`, `GameState` (immutable; actions return a new state), `Daily`, `Rules` (stars, weekly attempts, `formatTime`). Unit-tested in `app/src/test`.
   - `data/`: `AppStore` (all persisted state, SharedPreferences + kotlinx.serialization JSON), `PuzzleRepository` (loads the packs from assets).
   - `ui/`: Compose screens (Home, Levels, Game, Statistics, Settings), `GameViewModel`, `Board` (Canvas), `theme/`.
-- **Flavors** (dimension `distribution`, see `docs/PLAY_STORE.md`). Each source set has a `Distribution` object (`SettingsSections`, `DATA_NOTE`):
-  - `app/src/github/`: GitHub Releases APK. `update/UpdateManager.kt` is the user-triggered updater reading the latest GitHub Release, with `INTERNET`, `REQUEST_INSTALL_PACKAGES` and the FileProvider in its manifest.
-  - `app/src/play/`: Google Play bundle with no permissions. Never add an updater or `REQUEST_INSTALL_PACKAGES` here: Play policy forbids self-updates.
+- **Flavors** (dimension `distribution`, see `docs/PLAY_STORE.md`), configured only in `app/build.gradle.kts`: `github` (APK on GitHub Releases, package `com.wesely.sudoku`) and `play` (Google Play bundle, package `com.nightlightstudio.slavdoku`, upload key). The code is the same; neither has permissions. Updates come from Google Play: there is no in-app updater, and never add one or `REQUEST_INSTALL_PACKAGES` (Play policy forbids self-updates).
 - `fastlane/metadata/android/en-US/`: Play Store listing texts and images (`tools/store_graphics.py` makes the icon and feature graphic). `docs/PRIVACY.md`: the privacy policy linked from Play; update it if the app ever stores or sends anything new.
 - `app/src/main/assets/puzzles/<variant>/{easy,medium,hard,expert}.txt`: 1000 lines each. Cells use `0`-`9`, `A`-`C` (10-12); `0` = empty.
   - `classic`, `diagonal`: `puzzle,solution`
@@ -44,7 +42,7 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
 
 ## Rules for the app
 
-- **Offline first:** no analytics, ads, accounts or background network calls. The github build's only network access is the update check that the player starts in Settings. The play build has no network access at all.
+- **Offline first:** no analytics, ads, accounts or background network calls. The app has no network access at all.
 - **Free:** every variant and feature is free in both builds. No in-app purchases, no ads.
 - **Variants:** Classic, Jigsaw (12×12), Killer and Diagonal X each have their own packs, statistics, stars, weekly attempts and saved game. Storage keys come from `data/Models.kt` `Keys`: Classic uses the original unprefixed keys, and the others are prefixed with the variant id.
 - **Daily challenge:** one per day across all variants, personalised.
@@ -66,4 +64,4 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
   - With `PLAY_SERVICE_ACCOUNT_JSON`, CI also uploads the bundle to the Play internal testing track.
   - Only the newest 3 releases and the newest 3 `sudoku-release-*` artifacts are kept.
 - **Versioning:** `version.properties` holds major/minor. Releases are `MAJOR.MINOR.PATCH`, where CI counts PATCH up from the latest release with the same major/minor (bump MINOR to release `X.Y.0`). The CI run number (`BUILD_NUMBER`) is the `versionCode`.
-- **Signing:** GitHub APKs use the `SIGNING_*` repository secrets, or fall back to `keystore/debug.keystore`. Every GitHub release must be signed with the same key for in-app updates to install. The Play bundle uses the separate `PLAY_UPLOAD_*` upload key (Play App Signing).
+- **Signing:** GitHub APKs use the `SIGNING_*` repository secrets, or fall back to `keystore/debug.keystore`. Every GitHub release must be signed with the same key so a newer APK installs over an older one. The Play bundle uses the separate `PLAY_UPLOAD_*` upload key (Play App Signing).

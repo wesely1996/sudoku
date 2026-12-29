@@ -3,8 +3,8 @@
 Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightlight Studio**. No ads, no accounts, no tracking.
 
 - **Requirements:** Android 8.0 (API 26) or newer.
-- **Google Play:** Google Play installs the updates. Publishing steps are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
-- **GitHub:** download `sudoku-X.Y.Z.apk` from the [latest release](https://github.com/wesely1996/sudoku/releases/latest) and open it on your phone. Android asks once to allow installing apps from that source. This build updates itself (Settings → Check for updates).
+- **Google Play:** the way to get Slavdoku; Google Play installs the updates. Publishing steps are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
+- **GitHub:** `sudoku-X.Y.Z.apk` is also on the [latest release](https://github.com/wesely1996/sudoku/releases/latest) for sideloading. Android asks once to allow installing apps from that source. To update, download and install the newer APK by hand: the app has no updater.
 - **Privacy policy:** [docs/PRIVACY.md](docs/PRIVACY.md).
 - **How it works inside:** [docs/FLOWS.md](docs/FLOWS.md) has diagrams of every screen flow and state machine.
 
@@ -29,11 +29,10 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
   - Each step fits on one screen without scrolling, with a collapsible explanation.
   - Tasks give feedback in a popup that closes after 3 seconds or on tap. "Show me" reveals the answer.
   - You can leave at any time and continue later, or go back to any lesson you've reached.
-- **In-app updates** (GitHub build, Settings → Check for updates): downloads the latest GitHub release APK and opens the system installer. This is the only time that build goes online.
 
 ## Privacy and data
 
-Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games and tutorial progress. Nothing is sent anywhere. The GitHub build's only network request is the update check you start yourself, which reads this repository's latest GitHub release. The Google Play build makes no network requests at all and asks for no permissions. Uninstalling the app deletes all of its data. [docs/FLOWS.md §9](docs/FLOWS.md#9-persisted-state) lists the stored keys.
+Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games and tutorial progress. Nothing is sent anywhere: the app makes no network requests at all and asks for no permissions. Uninstalling the app deletes all of its data. [docs/FLOWS.md §8](docs/FLOWS.md#8-persisted-state) lists the stored keys.
 
 ## Project layout
 
@@ -42,8 +41,6 @@ Everything is stored on the phone, in the app's private storage: settings, stati
 | `app/src/main/java/com/wesely/sudoku/core/` | Game logic in plain Kotlin: puzzles, variants, game state, daily, stars, tutorial content |
 | `app/src/main/java/com/wesely/sudoku/data/` | Local storage (`AppStore`) and puzzle pack loading |
 | `app/src/main/java/com/wesely/sudoku/ui/` | Jetpack Compose screens |
-| `app/src/github/` | GitHub build: the user-triggered in-app updater (`update/`) and its permissions |
-| `app/src/play/` | Google Play build: no updater, no permissions |
 | `fastlane/metadata/android/en-US/` | Play Store listing: texts, icon, feature graphic, screenshots |
 | `tools/store_graphics.py` | Makes the store icon and feature graphic from the logo |
 | `app/src/test/` | Unit tests (packs, game logic, daily, stars, tutorial) |
@@ -86,7 +83,7 @@ The unit tests check:
 
 Release versions are `MAJOR.MINOR.PATCH`. Major and minor live in `version.properties`, and the patch counts up automatically from the latest release with the same major.minor, so bumping the minor releases `X.Y.0`. The workflow run number is the `versionCode`, so every build is newer than the last one.
 
-The in-app updater reads the latest GitHub Release of this repository. Updates install over the existing app only if every release is signed with the **same key**.
+A newer GitHub APK installs over the existing app only if every release is signed with the **same key**.
 
 ### Release signing key (recommended)
 

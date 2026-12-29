@@ -65,20 +65,19 @@ android {
         }
     }
 
-    // Two ways the app is distributed (see docs/PLAY_STORE.md):
-    //  - github: the APK on GitHub Releases. Updates come from the in-app updater.
-    //  - play:   the Google Play bundle. Updates come from Play: no updater, no permissions at all.
+    // Two ways the app is distributed (see docs/PLAY_STORE.md). Same app, no permissions in either:
+    //  - github: the APK on GitHub Releases, installed and updated by hand.
+    //  - play:   the Google Play bundle; Google Play installs the updates.
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
             dimension = "distribution"
-            buildConfigField("String", "GITHUB_REPO", "\"wesely1996/sudoku\"")
             signingConfig = signingConfigs.getByName("release")
         }
         create("play") {
             dimension = "distribution"
             // Google Play package name: permanent once the first bundle is uploaded. The github
-            // build keeps com.wesely.sudoku so existing installs keep updating.
+            // build keeps com.wesely.sudoku so existing installs can still be updated over.
             applicationId = "com.nightlightstudio.slavdoku"
             signingConfig = signingConfigs.getByName(if (playUploadKeystore != null) "playUpload" else "release")
         }

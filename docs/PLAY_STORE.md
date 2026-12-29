@@ -5,12 +5,12 @@ The app comes in two builds (Gradle product flavors, dimension `distribution`):
 | | `github` | `play` |
 |---|---|---|
 | Where | APK on GitHub Releases | Bundle (`.aab`) on Google Play |
-| Updates | In-app updater (Settings > Check for updates) | Google Play |
-| Permissions | `INTERNET`, `REQUEST_INSTALL_PACKAGES` (updater) | None |
+| Updates | Download a newer APK by hand | Google Play |
+| Permissions | None | None |
 | Signing | `SIGNING_*` secrets (or the committed debug key) | `PLAY_UPLOAD_*` secrets (upload key; Google re-signs with the app signing key) |
 | Gradle | `assembleGithubRelease` | `bundlePlayRelease` |
 
-The app is called **Slavdoku**. The Play build's package name is `com.nightlightstudio.slavdoku`, which can never change once a bundle is uploaded. The github build keeps `com.wesely.sudoku`, so existing GitHub installs keep updating. Because the two builds have different package names, both can be installed on the same phone, each with its own progress.
+The app is called **Slavdoku**. The Play build's package name is `com.nightlightstudio.slavdoku`, which can never change once a bundle is uploaded. The github build keeps `com.wesely.sudoku`, so a newer GitHub APK still installs over an existing one. Because the two builds have different package names, both can be installed on the same phone, each with its own progress.
 
 Store listing texts and graphics are in [`fastlane/metadata/android/en-US/`](../fastlane/metadata/android/en-US/). The privacy policy is [`docs/PRIVACY.md`](PRIVACY.md).
 

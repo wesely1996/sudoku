@@ -7,7 +7,6 @@ import com.wesely.sudoku.core.GameState
 import com.wesely.sudoku.core.Puzzle
 import com.wesely.sudoku.core.Stars
 import com.wesely.sudoku.core.Variant
-import com.wesely.sudoku.core.Version
 import com.wesely.sudoku.core.formatTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,11 +170,7 @@ class CoreTest {
     }
 
     @Test
-    fun versions() {
-        assertTrue(Version.isNewer("v1.0.12", "1.0.9"))
-        assertTrue(Version.isNewer("1.1.0", "1.0.99-dev"))
-        assertFalse(Version.isNewer("v1.0.9", "1.0.9"))
-        assertFalse(Version.isNewer("1.0.8", "1.0.9"))
+    fun timeFormat() {
         assertEquals("03:07", formatTime(187_000))
         assertEquals("1:00:05", formatTime(3_605_000))
     }

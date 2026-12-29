@@ -25,8 +25,7 @@ This data is stored only in the app's private storage on your device. It is neve
 
 The game itself works fully offline.
 
-- **Google Play version:** the app never connects to the internet and asks for no permissions. Google Play installs updates.
-- **GitHub version:** the app connects to the internet only when you tap **Check for updates** in Settings. It then downloads the latest release information, and the update if you choose to install it, from GitHub (`api.github.com`, `github.com`). GitHub's privacy statement applies to those requests: <https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement>.
+The app never connects to the internet and asks for no permissions. On Google Play, Google Play installs the updates. The APK on GitHub Releases is the same app; you update it by downloading a newer APK yourself.
 
 ## Children
 
