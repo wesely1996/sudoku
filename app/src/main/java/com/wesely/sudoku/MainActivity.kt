@@ -2,6 +2,13 @@ package com.wesely.sudoku
 
 import android.graphics.Color
 import android.os.Bundle
+import com.wesely.sudoku.reminder.DailyReminder
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.MutableState
+import androidx.activity.result.contract.ActivityResultContracts
+import android.os.Build
+import android.content.Intent
+import android.Manifest
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -36,9 +43,27 @@ import com.wesely.sudoku.ui.theme.SudokuTheme
 import com.wesely.sudoku.ui.theme.isDarkScheme
 
 class MainActivity : ComponentActivity() {
+    /** Set when the reminder notification opens the app: go straight to the daily challenge. */
+    private val openDaily = mutableStateOf(false)
+
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val app = application as SudokuApp
+        if (!granted) app.store.updateSettings { it.copy(dailyReminder = false) }
+        DailyReminder.schedule(app)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as SudokuApp
+        openDaily.value = intent?.getBooleanExtra(DailyReminder.EXTRA_OPEN_DAILY, false) == true
+        // Ask once, on first launch, whether the daily reminder may notify (Android 13+).
+        val s = app.store.settings.value
+        if (savedInstanceState == null && s.dailyReminder && !s.notificationsAsked && !DailyReminder.canNotify(this) &&
+            Build.VERSION.SDK_INT >= 33
+        ) {
+            app.store.updateSettings { it.copy(notificationsAsked = true) }
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             val settings by app.store.settings.collectAsStateWithLifecycle()
             val dark = isDarkScheme(settings.theme, isSystemInDarkTheme())
@@ -52,10 +77,15 @@ class MainActivity : ComponentActivity() {
             }
             SudokuTheme(settings.theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppNavigation(app)
+                    AppNavigation(app, openDaily)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(DailyReminder.EXTRA_OPEN_DAILY, false)) openDaily.value = true
     }
 }
 
@@ -67,8 +97,14 @@ private fun NavHostController.playLevel(v: Variant, d: Difficulty, index: Int, r
 }
 
 @androidx.compose.runtime.Composable
-private fun AppNavigation(app: SudokuApp) {
+private fun AppNavigation(app: SudokuApp, openDaily: MutableState<Boolean>) {
     val nav = rememberNavController()
+    LaunchedEffect(openDaily.value) {
+        if (openDaily.value) {
+            openDaily.value = false
+            nav.navigate("game/daily") { popUpTo("home"); launchSingleTop = true }
+        }
+    }
     val settings by app.store.settings.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = "home") {
         composable("home") {

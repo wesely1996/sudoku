@@ -18,6 +18,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
   - **Diagonal X**: 9×9 where both shaded diagonals also hold 1–9.
 - **4 difficulties × 1000 levels per variant** (Easy, Medium, Hard, Expert). Each puzzle has exactly one solution. Within a difficulty, levels get gradually harder.
 - **Daily challenge**: one new puzzle each day, chosen offline. Its variant and difficulty follow how you play: what you play most comes up most often, then the neighbouring difficulties. A variant you haven't played only comes up as Easy or Medium. Today's pick is fixed once chosen. Tracks a day streak.
+- **Daily reminder** (Settings → Daily reminder, on by default): a notification at the time you choose (09:00 by default) when today's daily isn't solved yet. It names today's variant and difficulty and your streak, and opens the daily when tapped. Android 13+ asks once for permission; turn it off any time in Settings.
 - **Stars** (1–4, each needs the ones before): 1★ solved, 2★ no hints, 3★ no mistakes, 4★ fast enough for the variant and difficulty (set near the fastest quarter of published solve times). A mistake is a move that breaks a rule: the same number twice in a row, column, box, region or diagonal, or in Killer a repeat in a cage or a cage that can't reach its sum. A wrong number that breaks no rule isn't counted or shown. Mistakes count even when "Show mistakes" is off. The daily uses its own variant and difficulty.
 
   | 4★ under | Easy | Medium | Hard | Expert |
@@ -43,7 +44,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 
 ## Privacy and data
 
-Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games and tutorial progress. Nothing is sent anywhere: the app makes no network requests at all and asks for no permissions. Uninstalling the app deletes all of its data. [docs/FLOWS.md §8](docs/FLOWS.md#8-persisted-state) lists the stored keys.
+Everything is stored on the phone, in the app's private storage: settings, statistics, solved levels, stars, attempts, saved games and tutorial progress. Nothing is sent anywhere: the app makes no network requests at all. Its only permissions are for the daily reminder: showing notifications and re-scheduling the reminder after a reboot. Uninstalling the app deletes all of its data. [docs/FLOWS.md §8](docs/FLOWS.md#8-persisted-state) lists the stored keys.
 
 ## Project layout
 

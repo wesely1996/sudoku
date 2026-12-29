@@ -18,6 +18,12 @@ data class Settings(
     val keepScreenOn: Boolean = true,
     /** Number first: a tapped number stays selected and fills every cell tapped next. */
     val fastInput: Boolean = false,
+    /** Daily challenge reminder notification (on by default; needs the notification permission on Android 13+). */
+    val dailyReminder: Boolean = true,
+    /** Reminder time, minutes after midnight. */
+    val reminderMinute: Int = 9 * 60,
+    /** Whether the app has already asked for the notification permission once (on first launch). */
+    val notificationsAsked: Boolean = false,
     /** Variant selected on the home screen. */
     val variant: String = Variant.CLASSIC.id,
 )

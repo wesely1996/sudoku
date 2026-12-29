@@ -3,6 +3,7 @@ package com.wesely.sudoku
 import android.app.Application
 import com.wesely.sudoku.data.AppStore
 import com.wesely.sudoku.data.PuzzleRepository
+import com.wesely.sudoku.reminder.DailyReminder
 
 class SudokuApp : Application() {
     lateinit var store: AppStore
@@ -14,5 +15,7 @@ class SudokuApp : Application() {
         super.onCreate()
         store = AppStore(this)
         puzzles = PuzzleRepository(assets)
+        DailyReminder.createChannel(this)
+        DailyReminder.schedule(this)
     }
 }

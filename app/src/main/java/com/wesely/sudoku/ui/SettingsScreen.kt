@@ -48,6 +48,20 @@ import com.wesely.sudoku.R
 import com.wesely.sudoku.SudokuApp
 import com.wesely.sudoku.data.Settings
 import com.wesely.sudoku.data.ThemeMode
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.wesely.sudoku.core.Reminder
+import com.wesely.sudoku.reminder.DailyReminder
 import kotlinx.coroutines.launch
 
 @Composable
@@ -104,6 +118,7 @@ fun SettingsScreen(app: SudokuApp, onBack: () -> Unit) {
                     Toggle("Show timer", null, settings.showTimer) { v -> update { it.copy(showTimer = v) } }
                     Toggle("Keep screen on", "While playing", settings.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
                 }
+                SettingsSection("Daily reminder") { ReminderSettings(app, settings) }
                 SettingsSection("Data") {
                     OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Reset statistics")
@@ -180,5 +195,78 @@ private fun Toggle(title: String, subtitle: String?, checked: Boolean, onChange:
             }
         }
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Daily challenge reminder: on/off (asks for the notification permission when needed) and the time. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderSettings(app: SudokuApp, settings: Settings) {
+    val context = LocalContext.current
+    var canNotify by remember { mutableStateOf(DailyReminder.canNotify(context)) }
+    var pickTime by remember { mutableStateOf(false) }
+    fun set(enabled: Boolean) {
+        app.store.updateSettings { it.copy(dailyReminder = enabled, notificationsAsked = true) }
+        DailyReminder.schedule(app)
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canNotify = granted
+        set(granted)
+    }
+    // Re-check when coming back from Android's settings.
+    LifecycleResumeEffect(Unit) {
+        canNotify = DailyReminder.canNotify(context)
+        onPauseOrDispose { }
+    }
+
+    Toggle(
+        "Daily challenge reminder",
+        "A notification at ${Reminder.label(settings.reminderMinute)} if today's daily isn't solved yet",
+        settings.dailyReminder && canNotify,
+    ) { on ->
+        if (on && !canNotify && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) else set(on)
+    }
+    if (settings.dailyReminder && canNotify) {
+        Row(
+            Modifier.fillMaxWidth().clickable { pickTime = true }.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Reminder time", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(Reminder.label(settings.reminderMinute), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+    if (settings.dailyReminder && !canNotify) {
+        Text(
+            "Notifications are turned off for $APP_NAME in Android settings.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        TextButton(onClick = {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        }) { Text("Open notification settings") }
+    }
+
+    if (pickTime) {
+        val state = rememberTimePickerState(
+            initialHour = settings.reminderMinute / 60,
+            initialMinute = settings.reminderMinute % 60,
+            is24Hour = DateFormat.is24HourFormat(context),
+        )
+        AlertDialog(
+            onDismissRequest = { pickTime = false },
+            title = { Text("Reminder time") },
+            text = { TimePicker(state) },
+            confirmButton = {
+                TextButton(onClick = {
+                    app.store.updateSettings { it.copy(reminderMinute = state.hour * 60 + state.minute) }
+                    DailyReminder.schedule(app)
+                    pickTime = false
+                }) { Text("Set") }
+            },
+            dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Cancel") } },
+        )
     }
 }
