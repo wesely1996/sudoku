@@ -1,3 +1,3 @@
-• Now on Google Play
-• Completely free: all four variants, 16,000 puzzles, no ads, no purchases
-• Game screen fits tablets in landscape
+• New variant: Mini 6×6, quick games with numbers 1–6 and its own How to play
+• Fast input (Settings): pick a number once, then tap cells to fill them
+• The 4th star now has a fair time limit for each variant and difficulty

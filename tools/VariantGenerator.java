@@ -17,10 +17,11 @@ import java.util.concurrent.Future;
 /**
  * Generates the puzzle packs of the Sudoku variants:
  *
- *   app/src/main/assets/puzzles/{jigsaw,killer,diagonal}/{easy,medium,hard,expert}.txt
+ *   app/src/main/assets/puzzles/{jigsaw,killer,diagonal,mini}/{easy,medium,hard,expert}.txt
  *
  * Every puzzle has exactly one solution. Line formats (digits 1-9 then A=10, B=11, C=12; 0 = empty):
  *   diagonal  puzzle,solution
+ *   mini      puzzle,solution                  (6x6, boxes of 2 rows x 3 columns)
  *   jigsaw    puzzle,solution,regions          (12x12, regions as letters a-l)
  *   killer    puzzle,solution,cages,sums       (cage id per cell in base 62, sums separated by '.')
  *
@@ -30,14 +31,20 @@ import java.util.concurrent.Future;
  *     or subsets, expert needs fish or more.
  *   killer: graded by structure: easy has small cages and many givens, expert has bigger cages
  *     and no givens at all.
+ *   mini: almost every 6x6 puzzle falls to singles, so easy, medium and hard are singles-only
+ *     with 18-20, 14-16 and as few clues as possible (about 10-12); expert needs more than singles.
  *
  * Usage (JDK 17+):  java tools/VariantGenerator.java [count] [variants] [seed]
- * The output is deterministic for a given count and seed.
+ * e.g. java tools/VariantGenerator.java 1000 mini
+ * The output is deterministic for a given count and seed; each variant has a fixed seed index
+ * (VARIANTS), so generating one variant alone gives the same pack as generating all of them.
  */
 public class VariantGenerator {
     static final String DIGITS = "0123456789ABC";
     static final String BASE62 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     static final String[] LEVELS = {"easy", "medium", "hard", "expert"};
+    /** Seed index of each variant: its position here plus one. Append new variants at the end. */
+    static final List<String> VARIANTS = List.of("diagonal", "jigsaw", "killer", "mini");
 
     // ------------------------------------------------------------------ shape ----
 
@@ -551,6 +558,34 @@ public class VariantGenerator {
         }
     }
 
+    // ---- mini 6x6 ----
+
+    static Result mini(String level, SplittableRandom rng) {
+        Shape s = new Shape(6, Shape.boxes(6, 2, 3), false);
+        while (true) {
+            int[] sol = randomSolution(s, rng, 100_000);
+            if (sol == null) continue;
+            int[] p;
+            switch (level) {
+                case "easy" -> {
+                    p = dig(s, sol, rng, 18 + rng.nextInt(3), 1);
+                    if (clueCount(p) > 20) continue;
+                }
+                case "medium" -> {
+                    p = dig(s, sol, rng, 14 + rng.nextInt(3), 1);
+                    if (clueCount(p) > 16) continue;
+                }
+                case "hard" -> p = dig(s, sol, rng, 0, 1);
+                default -> {
+                    p = dig(s, sol, rng, 0, 0);
+                    if (grade(s, p) < 2) continue;
+                }
+            }
+            String ps = encode(p), ss = encode(sol);
+            return new Result(ps + "," + ss, ps, -clueCount(p));
+        }
+    }
+
     // ---- jigsaw 12x12 ----
 
     /**
@@ -773,13 +808,13 @@ public class VariantGenerator {
         int threads = Runtime.getRuntime().availableProcessors();
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
-            int vi = 0;
             for (String variant : variants.split(",")) {
-                vi++;
+                int vi = VARIANTS.indexOf(variant) + 1;
                 Maker maker = switch (variant) {
                     case "diagonal" -> VariantGenerator::diagonal;
                     case "jigsaw" -> VariantGenerator::jigsaw;
                     case "killer" -> VariantGenerator::killer;
+                    case "mini" -> VariantGenerator::mini;
                     default -> throw new IllegalArgumentException(variant);
                 };
                 Files.createDirectories(out.resolve(variant));
