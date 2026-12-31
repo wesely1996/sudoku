@@ -216,8 +216,10 @@ fun GameScreen(
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
-            if (maxWidth > maxHeight) {
-                // Landscape (tablets ignore the portrait lock from Android 16): board left, controls right.
+            if (maxWidth > maxHeight * 1.15f) {
+                // Clearly wider than tall (tablets in landscape, which ignore the portrait lock from
+                // Android 16): board left, controls right. Near-square screens such as unfolded
+                // foldables use the column below instead, where the controls get the full width.
                 val gap = 24.dp
                 val side = minOf(maxHeight - 24.dp, maxWidth * 0.58f)
                 val controls = minOf(maxWidth - side - gap, 440.dp)
@@ -233,11 +235,15 @@ fun GameScreen(
                     }
                 }
             } else {
+                // Room the controls need below the board (info row, tools, number pad, spacing);
+                // the board shrinks when the screen isn't tall enough for both, e.g. near-square.
+                val reserve = if (u.game.puzzle.size > 9) 285.dp else 265.dp
+                val side = minOf(maxWidth, 560.dp, maxHeight - reserve).coerceAtLeast(200.dp)
                 Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight()) {
                     Spacer(Modifier.weight(0.5f))
                     InfoRow(u, settings)
                     Spacer(Modifier.height(8.dp))
-                    board(Modifier)
+                    board(Modifier.align(Alignment.CenterHorizontally).widthIn(max = side))
                     Spacer(Modifier.heightIn(min = 16.dp).weight(1f))
                     ToolRow(u, vm)
                     Spacer(Modifier.height(12.dp))
