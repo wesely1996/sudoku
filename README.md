@@ -5,7 +5,7 @@ Slavdoku is a free, simple and fully offline Sudoku game for Android by **Nightl
 - **Requirements:** Android 8.0 (API 26) or newer.
 - **Google Play:** the way to get Slavdoku; Google Play installs the updates. Publishing steps are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
 - **GitHub:** `sudoku-X.Y.Z.apk` is also on the [latest release](https://github.com/wesely1996/sudoku/releases/latest) for sideloading. Android asks once to allow installing apps from that source. To update, download and install the newer APK by hand: the app has no updater.
-- **Privacy policy:** [docs/PRIVACY.md](docs/PRIVACY.md).
+- **Privacy policy:** [docs/PRIVACY.md](docs/PRIVACY.md). **Terms of Service:** [docs/TERMS.md](docs/TERMS.md).
 - **How it works inside:** [docs/FLOWS.md](docs/FLOWS.md) has diagrams of every screen flow and state machine.
 
 ## Features
