@@ -12,7 +12,7 @@ The app comes in two builds (Gradle product flavors, dimension `distribution`):
 
 The app is called **Slavdoku**. The Play build's package name is `com.nightlightstudio.slavdoku`, which can never change once a bundle is uploaded. The github build keeps `com.wesely.sudoku`, so a newer GitHub APK still installs over an existing one. Because the two builds have different package names, both can be installed on the same phone, each with its own progress.
 
-Store listing texts and graphics are in [`fastlane/metadata/android/en-US/`](../fastlane/metadata/android/en-US/). The privacy policy is [`docs/PRIVACY.md`](PRIVACY.md).
+Store listing texts and graphics are in [`fastlane/metadata/android/en-US/`](../fastlane/metadata/android/en-US/). The privacy policy is [`docs/PRIVACY.md`](PRIVACY.md) and the Terms of Service are [`docs/TERMS.md`](TERMS.md).
 
 ## 1. Create the upload key (once)
 
@@ -64,6 +64,7 @@ Play Console > *App content* (also under Policy > App content):
 | Page | Answer |
 |---|---|
 | Privacy policy | `https://github.com/wesely1996/sudoku/blob/main/docs/PRIVACY.md` |
+| Terms of Service (trader status page, optional) | `https://github.com/wesely1996/sudoku/blob/main/docs/TERMS.md` |
 | Ads | No, the app has no ads |
 | App access | All functionality is available without special access (no login) |
 | Content rating (IARC questionnaire) | Category *Game > Puzzle*. No violence, sexuality, language, controlled substances, gambling or user interaction. Answer *no* to "digital purchases". Expected rating: Everyone / PEGI 3 |

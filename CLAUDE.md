@@ -29,7 +29,7 @@ You need JDK 17+ and an Android SDK (compileSdk 36) in `local.properties` (`sdk.
   - `data/`: `AppStore` (all persisted state, SharedPreferences + kotlinx.serialization JSON), `PuzzleRepository` (loads the packs from assets).
   - `ui/`: Compose screens (Home, Levels, Game, Statistics, Settings), `GameViewModel`, `Board` (Canvas), `theme/`.
 - **Flavors** (dimension `distribution`, see `docs/PLAY_STORE.md`), configured only in `app/build.gradle.kts`: `github` (APK on GitHub Releases, package `com.wesely.sudoku`) and `play` (Google Play bundle, package `com.nightlightstudio.slavdoku`, upload key). The code is the same; the only permissions are `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` for the daily reminder. Updates come from Google Play: there is no in-app updater, and never add one or `REQUEST_INSTALL_PACKAGES` (Play policy forbids self-updates).
-- `fastlane/metadata/android/en-US/`: Play Store listing texts and images (`tools/store_graphics.py` makes the icon and feature graphic). `docs/PRIVACY.md`: the privacy policy linked from Play; update it if the app ever stores or sends anything new.
+- `fastlane/metadata/android/en-US/`: Play Store listing texts and images (`tools/store_graphics.py` makes the icon and feature graphic). `docs/PRIVACY.md`: the privacy policy linked from Play; update it if the app ever stores or sends anything new. `docs/TERMS.md`: the Terms of Service linked from Play; keep them in line with what the app does.
 - `app/src/main/assets/puzzles/<variant>/{easy,medium,hard,expert}.txt`: 1000 lines each. Cells use `0`-`9`, `A`-`C` (10-12); `0` = empty.
   - `classic`, `diagonal`, `mini` (6×6): `puzzle,solution`
   - `jigsaw` (12×12): `puzzle,solution,regions` (regions as letters `a`-`l`)
